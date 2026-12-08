@@ -469,9 +469,14 @@ function showPracticeControls(data, questions) {
 let mbestUnitIndex = 0;
 let mbestMode = 'notes';
 const mbestResponses = new Map();
+const mbestPositions = new Map();
+
+function mbestPageUrl(unit, page) {
+  return `${content.dataset.assetPath ?? ''}mbest/${unit.id}-${page}.webp`;
+}
 
 function mbestSheet(unit, page) {
-  const path = `${content.dataset.assetPath ?? ''}mbest/${unit.id}-${page}.webp`;
+  const path = mbestPageUrl(unit, page);
   const image = element('img');
   image.src = path;
   image.alt = `${unit.title} 학습지 PDF ${page}쪽`;
@@ -487,47 +492,155 @@ function mbestSheet(unit, page) {
   return link;
 }
 
-function showMbestAnswer(page, unit, number) {
+function mbestExcerpt(unit, { page, rect, text }) {
+  const [left, top, right, bottom] = rect;
+  const width = right - left;
+  const frame = element('div', '', 'mbest-excerpt');
+  frame.setAttribute('style', `aspect-ratio: ${1365 * width} / ${1930 * (bottom - top)}`);
+  const image = element('img');
+  image.alt = text;
+  image.src = mbestPageUrl(unit, page);
+  image.width = 1365;
+  image.height = 1930;
+  image.setAttribute('style', `width: ${10000 / width}%; transform: translate(-${left}%, -${top}%)`);
+  frame.append(image);
+  return frame;
+}
+
+function mbestTable(rows) {
+  const container = element('div', '', 'mbest-table');
+  const table = element('table');
+  const body = element('tbody');
+  const hasSpans = rows.some(row => row.some(cell => typeof cell === 'object'));
+  for (const row of rows) {
+    const tr = element('tr');
+    if (!hasSpans && row.length > 1 && row[0] && row.slice(1).every(cell => !cell)) {
+      const header = element('th', row[0]);
+      header.colSpan = row.length;
+      tr.append(header);
+    } else {
+      for (const [index, value] of row.entries()) {
+        const entry = typeof value === 'string' ? { text: value } : value;
+        const rowHeader = entry.rowSpan || (!hasSpans && index === 0);
+        const cell = element(entry.header || rowHeader ? 'th' : 'td', entry.text);
+        if (entry.header || rowHeader) cell.scope = entry.header ? 'col' : 'row';
+        if (entry.rowSpan) cell.rowSpan = entry.rowSpan;
+        if (entry.colSpan) cell.colSpan = entry.colSpan;
+        tr.append(cell);
+      }
+    }
+    body.append(tr);
+  }
+  table.append(body);
+  container.append(table);
+  return container;
+}
+
+function showMbestNotes(unit, data, panel) {
+  const article = card(unit.title);
+  article.className = 'card mbest-summary';
+  for (const { heading, blocks } of data.sections) {
+    const section = element('section', '', 'mbest-note');
+    section.append(element('h4', heading));
+    for (const block of blocks) {
+      if (block.rows) section.append(mbestTable(block.rows));
+      else if (block.heading) section.append(element('h5', block.heading));
+      else section.append(element('p', block.text, 'mbest-verbatim'));
+    }
+    article.append(section);
+  }
+  const key = element('details', '', 'mbest-originals');
+  key.append(element('summary', '빈칸 정답 보기'), element('p', data.summaryKey, 'mbest-verbatim'));
+  const original = element('details', '', 'mbest-originals');
+  original.append(element('summary', '요약정리 PDF 원문 보기'), ...unit.summaryPages.map(page => mbestSheet(unit, page)));
+  article.append(key, original);
+  panel.append(article);
+}
+
+function showMbestAnswer(page, unit, question, number) {
   const answer = unit.answers[number - 1];
   const key = `${unit.id}:${number}`;
   const row = element('div', '', 'mbest-response');
-  const label = element('label', `${number}번`);
-  const field = element(answer ? 'select' : 'textarea');
-  if (answer) {
-    field.add(new Option('번호 선택', ''));
-    for (const [index, symbol] of [...'①②③④⑤'].entries()) field.add(new Option(symbol, index + 1));
-  } else {
-    field.rows = 2;
-    field.placeholder = '서술형 답 쓰기';
-  }
   const saved = mbestResponses.get(key);
-  field.value = saved?.value ?? '';
-  const feedback = answer ? element('p', saved?.feedback ?? '') : null;
-  label.append(field);
-  row.append(label);
-  field.addEventListener('input', () => {
-    mbestResponses.set(key, { value: field.value });
-    if (feedback) feedback.textContent = '';
-  });
   if (answer) {
-    const check = element('button', '채점');
-    check.type = 'button';
-    check.setAttribute('aria-label', `${number}번 채점`);
+    const choices = element('div', '', 'mbest-choices');
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', `${number}번 답 선택`);
+    const feedback = element('p', '', 'mbest-feedback');
     feedback.setAttribute('role', 'status');
-    check.addEventListener('click', () => {
-      feedback.textContent = field.value === '' ? '보기를 골라 주세요.' : Number(field.value) === answer
-        ? '정답이에요.' : `정답은 ${'①②③④⑤'[answer - 1]}번이에요.`;
-      mbestResponses.set(key, { value: field.value, feedback: feedback.textContent });
+    const symbols = [...'①②③④⑤'];
+    const buttons = symbols.map((symbol, index) => {
+      const button = element('button', symbol);
+      button.type = 'button';
+      button.setAttribute('aria-label', `보기 ${index + 1}번`);
+      button.addEventListener('click', () => {
+        mbestResponses.set(key, index + 1);
+        showGrade(index + 1);
+      });
+      return button;
     });
-    row.append(check, feedback);
+    function showGrade(selected) {
+      for (const [index, button] of buttons.entries()) button.setAttribute('aria-pressed', selected === index + 1);
+      if (selected) feedback.textContent = selected === answer ? '정답이에요.' : `정답은 ${symbols[answer - 1]}이에요.`;
+    }
+    showGrade(saved);
+    choices.append(...buttons);
+    row.append(choices, feedback);
   } else {
+    const label = element('label', '서술형 답안');
+    const field = element('textarea');
+    field.rows = 3;
+    field.value = saved ?? '';
+    field.addEventListener('input', () => mbestResponses.set(key, field.value));
+    label.append(field);
     const model = element('details');
-    model.append(element('summary', '서술형 정답 보기'), mbestSheet(unit, unit.answerPage));
-    const note = unit.answerNotes?.[number];
-    if (note) model.append(element('p', note, 'detail'));
-    row.append(model);
+    model.append(element('summary', '서술형 정답 보기'));
+    if (question.modelOriginal) model.append(mbestExcerpt(unit, question.modelOriginal));
+    else model.append(element('p', question.model, 'mbest-verbatim'));
+    row.append(label, model);
   }
   page.append(row);
+}
+
+function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
+  const question = data.questions[number];
+  const page = card(`${number}번 / ${unit.answers.length}문제`);
+  page.className = 'card mbest-question';
+  const heading = page.firstElementChild;
+  heading.tabIndex = -1;
+  const controls = element('div', '', 'mbest-question-controls');
+  const label = element('label', '문제 번호');
+  const picker = element('select');
+  unit.answers.forEach((_, index) => picker.add(new Option(`${index + 1}번`, index + 1)));
+  picker.value = String(number);
+  picker.addEventListener('change', () => selectQuestion(Number(picker.value)));
+  label.append(picker);
+  controls.append(label);
+  page.append(controls);
+
+  if (question.shared) {
+    const passage = element('section', '', 'mbest-passage');
+    passage.append(element('h4', '지문'), ...data.questions[`shared-${question.shared}`].map(part => mbestExcerpt(unit, part)));
+    page.append(passage);
+  }
+  page.append(mbestExcerpt(unit, question.original));
+  showMbestAnswer(page, unit, question, number);
+
+  const navigation = element('div', '', 'mbest-question-nav');
+  for (const [delta, text] of [[-1, '이전 문제'], [1, '다음 문제']]) {
+    const button = element('button', text, delta === 1 ? 'primary' : '');
+    const target = number + delta;
+    button.type = 'button';
+    button.disabled = target < 1 || target > unit.answers.length;
+    button.addEventListener('click', () => selectQuestion(target));
+    navigation.append(button);
+  }
+  page.append(navigation);
+  const original = element('details', '', 'mbest-originals');
+  original.append(element('summary', '이 문제의 PDF 원문 보기'), mbestSheet(unit, question.original.page));
+  page.append(original);
+  panel.append(page);
+  if (focus) heading.focus();
 }
 
 function showMbest() {
@@ -552,32 +665,22 @@ function showMbest() {
   controls.append(label, modes);
   content.append(controls, panel);
 
-  function renderUnit() {
+  function renderUnit(focus = false) {
     buttons[0].setAttribute('aria-pressed', mbestMode === 'notes');
     buttons[1].setAttribute('aria-pressed', mbestMode === 'practice');
     panel.replaceChildren();
     const unit = mbestKorean[mbestUnitIndex];
+    const data = mbestOriginals[unit.id];
     if (mbestMode === 'notes') {
-      const article = card(unit.title);
-      article.className = 'card mbest-summary';
-      showNoteSection(article, '핵심 정리', unit.topics);
-      const originals = element('details', '', 'mbest-originals');
-      originals.append(element('summary', '학습지 요약과 빈칸 정답 원문 보기'));
-      for (const page of unit.summaryPages) originals.append(mbestSheet(unit, page));
-      article.append(originals);
-      panel.append(article);
+      showMbestNotes(unit, data, panel);
       return;
     }
-    panel.append(element('p', '학습지에 나온 번호대로 보기를 고르거나 서술형 답을 쓰세요. 원문을 누르면 확대해서 볼 수 있어요.', 'study-intro'));
-    for (const [pageNumber, first, last] of unit.problemPages) {
-      const page = card(`${first}~${last}번`);
-      page.append(mbestSheet(unit, pageNumber));
-      for (let number = first; number <= last; number++) showMbestAnswer(page, unit, number);
-      panel.append(page);
-    }
+    showMbestQuestion(unit, data, panel, mbestPositions.get(unit.id) ?? 1, number => {
+      mbestPositions.set(unit.id, number);
+      renderUnit(true);
+    }, focus);
     const key = element('details', '', 'card mbest-originals');
     key.append(element('summary', '전체 정답지 원문 보기'), mbestSheet(unit, unit.answerPage));
-    for (const note of Object.values(unit.answerNotes ?? {})) key.append(element('p', note, 'detail'));
     panel.append(key);
   }
 

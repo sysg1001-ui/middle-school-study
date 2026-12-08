@@ -4,7 +4,7 @@ import { createContext, runInContext } from 'node:vm';
 import test from 'node:test';
 
 const scripts = await Promise.all(
-  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'app'].map((name) =>
+  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'app'].map((name) =>
     readFile(new URL(`../dist/${name}.js`, import.meta.url), 'utf8')
   )
 );
@@ -137,37 +137,51 @@ function membership(questions) {
   return questions.map(prompt => prompt.replace(/^\d+\. /, '')).sort();
 }
 
-test('Mbest keeps every worksheet question, grades choices and lets students compare written answers', async () => {
+test('Mbest shows verbatim notes and navigates individually through all 60 original questions', async () => {
   const { context, window } = openPage(new Map(), new Map());
   const units = runInContext('mbestKorean', context);
+  const originals = runInContext('mbestOriginals', context);
   assert.equal(units.length, 4);
   for (const unit of units) {
-    const numbers = unit.problemPages.flatMap(([, first, last]) =>
-      Array.from({ length: last - first + 1 }, (_, index) => first + index)
-    );
-    assert.deepEqual(Array.from(numbers), Array.from({ length: 15 }, (_, index) => index + 1));
     assert.equal(unit.answers.length, 15);
-    const pages = [...unit.summaryPages, ...unit.problemPages.map(([page]) => page), unit.answerPage];
+    const data = originals[unit.id];
+    const pages = new Set([...unit.summaryPages, unit.answerPage]);
+    for (const [index, answer] of unit.answers.entries()) {
+      const question = data.questions[index + 1];
+      assert.match(question.original.text, new RegExp(`^${index + 1}\\.`));
+      assert.equal(Boolean(question.model || question.modelOriginal), answer === 0);
+      pages.add(question.original.page);
+      if (question.shared) {
+        const segments = data.questions[`shared-${question.shared}`];
+        assert.ok(segments.length);
+        for (const segment of segments) pages.add(segment.page);
+      }
+    }
     for (const page of pages) await readFile(new URL(`../dist/mbest/${unit.id}-${page}.webp`, import.meta.url));
   }
   context.location.hash = '#mbest';
   window.events.hashchange();
   const content = context.document.querySelector('#content');
   const find = (predicate) => [...content.walk()].find(predicate);
-  assert.ok(find(node => node.textContent === '품사의 세 가지 분류 기준'));
+  assert.ok(find(node => node.textContent === '공통된 성질에 따라 묶은 단어의 갈래'));
+  assert.ok(find(node => node.textContent === '1)____'));
+  assert.ok(find(node => node.textContent === '빈칸 정답 보기'));
   find(node => node.textContent === '학습지 문제').events.click();
-  assert.equal([...content.walk()].filter(node => node.className === 'mbest-response').length, 15);
-  const first = find(node => node.className === 'mbest-response');
-  const [label, check, result] = first.children;
-  label.children[0].value = '5';
-  label.children[0].events.input();
-  check.events.click();
-  assert.equal(result.textContent, '정답이에요.');
-  label.children[0].value = '4';
-  label.children[0].events.input();
-  assert.equal(result.textContent, '');
-  const written = find(node => node.textContent === '서술형 정답 보기');
-  assert.match(written ? written.tag : '', /summary/);
+  assert.equal([...content.walk()].filter(node => node.className === 'mbest-response').length, 1);
+  const grade = () => find(node => node.className === 'mbest-feedback')?.textContent;
+  find(node => node.textContent === '⑤').events.click();
+  assert.equal(grade(), '정답이에요.');
+  find(node => node.textContent === '다음 문제').events.click();
+  assert.ok(find(node => node.textContent === '2번 / 15문제'));
+  assert.equal(grade(), undefined);
+  find(node => node.textContent === '이전 문제').events.click();
+  assert.equal(grade(), '정답이에요.');
+  const number = find(node => node.className === 'mbest-question-controls').children[0].children[0];
+  number.value = '13';
+  number.events.change();
+  assert.ok(find(node => node.className === 'mbest-passage'));
+  assert.ok(find(node => node.tag === 'textarea'));
+  assert.ok(find(node => node.textContent?.includes('ⓒ의 기본형은')));
 });
 
 test('Hanmun memorization shows Hanja with Korean meaning and reading choices, and retries misses', () => {
