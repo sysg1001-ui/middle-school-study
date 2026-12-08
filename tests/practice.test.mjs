@@ -137,7 +137,7 @@ function membership(questions) {
   return questions.map(prompt => prompt.replace(/^\d+\. /, '')).sort();
 }
 
-test('Mbest shows verbatim notes and navigates individually through all 60 original questions', async () => {
+test('Mbest fills the worksheet notes and grades one original question on submit', async () => {
   const { context, window } = openPage(new Map(), new Map());
   const units = runInContext('mbestKorean', context);
   const originals = runInContext('mbestOriginals', context);
@@ -145,12 +145,14 @@ test('Mbest shows verbatim notes and navigates individually through all 60 origi
   for (const unit of units) {
     assert.equal(unit.answers.length, 15);
     const data = originals[unit.id];
+    assert.doesNotMatch(JSON.stringify(data.sections), /\d+\) *_/);
     const pages = new Set([...unit.summaryPages, unit.answerPage]);
     for (const [index, answer] of unit.answers.entries()) {
       const question = data.questions[index + 1];
-      assert.match(question.original.text, new RegExp(`^${index + 1}\\.`));
+      assert.ok(question.prompt);
+      assert.equal(question.choices?.length ?? 0, answer ? 5 : 0);
       assert.equal(Boolean(question.model || question.modelOriginal), answer === 0);
-      pages.add(question.original.page);
+      pages.add(question.page);
       if (question.shared) {
         const segments = data.questions[`shared-${question.shared}`];
         assert.ok(segments.length);
@@ -164,23 +166,32 @@ test('Mbest shows verbatim notes and navigates individually through all 60 origi
   const content = context.document.querySelector('#content');
   const find = (predicate) => [...content.walk()].find(predicate);
   assert.ok(find(node => node.textContent === '공통된 성질에 따라 묶은 단어의 갈래'));
-  assert.ok(find(node => node.textContent === '1)____'));
-  assert.ok(find(node => node.textContent === '빈칸 정답 보기'));
+  assert.ok(find(node => node.textContent === '1)용언'));
   find(node => node.textContent === '학습지 문제').events.click();
   assert.equal([...content.walk()].filter(node => node.className === 'mbest-response').length, 1);
-  const grade = () => find(node => node.className === 'mbest-feedback')?.textContent;
-  find(node => node.textContent === '⑤').events.click();
-  assert.equal(grade(), '정답이에요.');
+  const feedback = () => find(node => node.className === 'feedback');
+  const first = find(node => node.tag === 'form');
+  assert.match(find(node => node.tag === 'fieldset').children[1].children[1].children[0], /품사는 단어들을/);
+  first.selection = '5';
+  first.events.change();
+  assert.equal(feedback().hidden, true);
+  first.events.submit({ preventDefault() {} });
+  assert.equal(feedback().textContent, '정답이에요!');
   find(node => node.textContent === '다음 문제').events.click();
-  assert.ok(find(node => node.textContent === '2번 / 15문제'));
-  assert.equal(grade(), undefined);
+  assert.equal(find(node => node.className === 'mbest-question-controls').children[0].children[0].value, '2');
+  assert.equal(feedback().hidden, true);
   find(node => node.textContent === '이전 문제').events.click();
-  assert.equal(grade(), '정답이에요.');
+  assert.equal(feedback().textContent, '정답이에요!');
   const number = find(node => node.className === 'mbest-question-controls').children[0].children[0];
   number.value = '13';
   number.events.change();
   assert.ok(find(node => node.className === 'mbest-passage'));
-  assert.ok(find(node => node.tag === 'textarea'));
+  const textarea = find(node => node.tag === 'textarea');
+  textarea.value = '흔들다';
+  textarea.events.input();
+  assert.equal(feedback().hidden, true);
+  find(node => node.tag === 'form').events.submit({ preventDefault() {} });
+  assert.equal(feedback().hidden, false);
   assert.ok(find(node => node.textContent?.includes('ⓒ의 기본형은')));
 });
 

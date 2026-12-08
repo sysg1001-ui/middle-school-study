@@ -175,27 +175,25 @@ h2 { font-size: 26px; letter-spacing: -.05em; margin: 0 0 15px; }
 .mbest-table th, .mbest-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .mbest-table th { background: var(--tint); font-weight: 700; }
 .mbest-originals { margin-top: 14px; }
-.mbest-originals summary, .mbest-response summary { color: var(--accent); cursor: pointer; font-weight: 700; }
+.mbest-originals summary { color: var(--accent); cursor: pointer; font-weight: 700; }
 .mbest-sheet { display: block; width: min(100%, 800px); margin: 12px auto 16px; text-align: center; color: var(--accent); }
 .mbest-sheet img { display: block; width: 100%; height: auto; margin-bottom: 5px; border: 1px solid var(--line); border-radius: 8px; }
 .mbest-sheet span { text-decoration: underline; }
-.mbest-excerpt { position: relative; width: 100%; margin: 10px auto; overflow: hidden; background: white; }
+.mbest-excerpt { position: relative; width: min(100%, 44rem); margin: 10px auto; overflow: hidden; background: white; }
 .mbest-excerpt img { position: absolute; inset: 0 auto auto 0; height: auto; max-width: none; }
-.mbest-question { width: min(100%, 730px); margin-inline: auto; }
 .mbest-question h3:focus { outline-offset: 2px; }
-.mbest-question-controls { margin-block: 8px 13px; }
+.mbest-question-controls { display: flex; align-items: center; gap: 6px; }
 .mbest-question-controls label { display: inline-flex; align-items: center; gap: 8px; }
 .mbest-passage { padding: 8px; background: var(--tint); border-radius: 10px; }
 .mbest-passage h4 { margin: 0 0 6px; }
-.mbest-response { display: grid; gap: 8px; padding-block: 12px; border-top: 1px solid var(--line); }
-.mbest-response label { display: grid; gap: 5px; font-weight: 700; }
+.mbest-response { margin-block: 12px; }
+.mbest-response > label { display: grid; gap: 5px; font-weight: 700; margin-bottom: 12px; }
 .mbest-response textarea { width: 100%; padding: 8px; font: inherit; color: inherit; background: white; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
-.mbest-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.mbest-choices button { padding-inline: 0; font-size: 18px; }
-.mbest-choices button[aria-pressed=true] { color: white; background: var(--accent); border-color: var(--accent); }
-.mbest-question button, .mbest-question select { min-height: 44px; }
+.mbest-response fieldset label { min-height: 44px; }
+.mbest-response fieldset input { flex: none; }
+.mbest-response fieldset span { overflow-wrap: anywhere; }
+.mbest-question button, .mbest-question-controls select { min-height: 44px; }
 .mbest-question button:disabled { opacity: .55; cursor: default; }
-.mbest-feedback { min-height: 1.7em; color: var(--accent); font-weight: 700; }
 .mbest-question-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .card .passage { background: var(--tint); border-inline-start: 3px solid #e99dc2; padding: 10px 13px; white-space: pre-wrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
