@@ -194,6 +194,7 @@ h2 { font-size: 26px; letter-spacing: -.05em; margin: 0 0 15px; }
 .mbest-response fieldset label { min-height: 44px; }
 .mbest-response fieldset input { flex: none; }
 .mbest-response fieldset span { overflow-wrap: anywhere; }
+.mbest-option-text { white-space: pre-line; }
 .mbest-question button, .mbest-question-controls select { min-height: 44px; }
 .mbest-question button:disabled { opacity: .55; cursor: default; }
 .mbest-question-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
@@ -204,7 +205,7 @@ fieldset { border: 0; margin: 13px 0; padding: 0; min-width: 0; }
 fieldset legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 fieldset label { display: flex; align-items: baseline; gap: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; cursor: pointer; font-family: var(--reading-font); }
 fieldset label:has(:checked) { border-color: var(--accent); background: var(--tint); }
-input[type=radio] { accent-color: var(--accent); }
+input[type=radio], .mbest-response input[type=checkbox] { accent-color: var(--accent); }
 .feedback { background: var(--tint); padding: 12px 14px; border-radius: 10px; margin-top: 12px !important; }
 .hanmun-readings { display: block; margin-top: 6px; color: var(--accent); font-weight: 700; }
 .stack { display: grid; gap: 12px; }

@@ -8,12 +8,12 @@ const source = new URL('dist/', root);
 const output = new URL('build/', root);
 const assets = [
   'style.css', 'midterm.js', 'study-notes.js', 'practice-sets.js', 'final-study.js', 'hanmun-memory.js', 'finals.js', 'materials.js',
-  'app.js', 'update.js', 'mbest-korean.js', 'mbest-originals.js', 'mbest-social.js', 'study-icon-32.png', 'study-icon-180.png', 'study-icon-192.png', 'study-icon-512.png',
+  'app.js', 'update.js', 'mbest-korean.js', 'mbest-originals.js', 'mbest-social.js', 'mbest-english.js', 'study-icon-32.png', 'study-icon-180.png', 'study-icon-192.png', 'study-icon-512.png',
   'Jua-StudyTitle.woff2', 'PretendardVariable.woff2', 'NotoSerifKR-Study.woff2',
   'Jua-OFL.txt', 'Pretendard-OFL.txt', 'NotoSerifKR-OFL.txt'
 ];
 const mbestAssets = await readdir(new URL('mbest/', source));
-assets.push(...mbestAssets.filter(name => /^(?:[a-z-]+|social-\d+)-\d+\.webp$/.test(name)).sort().map(name => `mbest/${name}`));
+assets.push(...mbestAssets.filter(name => /^[a-z]+(?:-[a-z]+)*(?:-\d+)?-\d+\.webp$/.test(name)).sort().map(name => `mbest/${name}`));
 const inputFiles = ['index.html', 'sw.js', '_headers', ...assets];
 const inputs = new Map(await Promise.all(inputFiles.map(async name => [name, await readFile(new URL(name, source))])));
 const releases = await readFile(new URL('releases.json', root), 'utf8');

@@ -468,7 +468,7 @@ function showPracticeControls(data, questions) {
 
 let mbestSubject = 'korean';
 let mbestMode = 'notes';
-const mbestUnitIndices = { korean: 0, social: 0 };
+const mbestUnitIndices = { korean: 0, social: 0, english: 0 };
 const mbestResponses = new Map();
 const mbestPositions = new Map();
 
@@ -512,6 +512,11 @@ function mbestExcerpt(unit, { page, rect, text }) {
 
 function mbestAnswerText(tag, text, data, className) {
   const node = element(tag, '', className);
+  if (data.markedAnswers) {
+    node.append(...text.split('*').map((part, index) =>
+      index % 2 ? element('u', part) : document.createTextNode(part)));
+    return node;
+  }
   if (data.parentheticalAnswers) {
     let cursor = 0;
     for (const match of text.matchAll(/\([ \t]+([^()\n]+?)[ \t]+\)/g)) {
@@ -551,7 +556,7 @@ function mbestTable(rows, data) {
         const entry = typeof value === 'string' ? { text: value } : value;
         const rowHeader = entry.rowHeader || entry.rowSpan || (!hasSpans && index === 0);
         const cell = mbestAnswerText(entry.header || rowHeader ? 'th' : 'td', entry.text, data,
-          data.parentheticalAnswers ? 'mbest-verbatim' : undefined);
+          data.parentheticalAnswers || data.markedAnswers ? 'mbest-verbatim' : undefined);
         if (entry.header || rowHeader) cell.scope = entry.header ? 'col' : 'row';
         if (entry.rowSpan) cell.rowSpan = entry.rowSpan;
         if (entry.colSpan) cell.colSpan = entry.colSpan;
@@ -606,38 +611,42 @@ function showMbestAnswer(page, unit, question, number) {
   const grade = element('button', '채점하기', 'primary');
   grade.type = 'submit';
   if (answer) {
+    const multiple = Array.isArray(answer);
+    const correct = (multiple ? answer : [answer]).map(String);
+    const selectedValues = formData => multiple ? formData.getAll('answer') : [formData.get('answer')].filter(Boolean);
     const fieldset = element('fieldset');
     fieldset.append(element('legend', question.prompt));
+    if (multiple) fieldset.append(element('p', '해당하는 보기를 모두 선택하세요.'));
     for (const [index, option] of question.choices.entries()) {
       const label = element('label');
-      const radio = element('input');
-      radio.type = 'radio';
-      radio.name = 'answer';
-      radio.value = String(index + 1);
-      radio.required = true;
-      radio.checked = saved?.selected === radio.value;
-      const optionText = element('span');
+      const input = element('input');
+      input.type = multiple ? 'checkbox' : 'radio';
+      input.name = 'answer';
+      input.value = String(index + 1);
+      input.required = !multiple;
+      input.checked = saved?.selected.includes(input.value) ?? false;
+      const optionText = element('span', '', 'mbest-option-text');
       optionText.append(...mbestTextNodes(option.text, option.underlines));
-      label.append(radio, optionText);
+      label.append(input, optionText);
       fieldset.append(label);
     }
     const feedback = element('p', '', 'feedback');
     feedback.setAttribute('role', 'status');
-    const correctChoice = question.choices[answer - 1].text;
+    const correctChoice = correct.map(value => question.choices[Number(value) - 1].text.replaceAll('\n', ' ')).join(' / ');
     function showGrade(selected, graded) {
       feedback.hidden = !graded;
-      feedback.textContent = !graded ? '' : Number(selected) === answer
+      feedback.textContent = !graded ? '' : selected.length === correct.length && correct.every(value => selected.includes(value))
         ? '정답이에요!' : `정답은 ‘${correctChoice}’입니다.`;
     }
     showGrade(saved?.selected, saved?.graded);
     form.addEventListener('change', () => {
-      mbestResponses.set(key, { selected: new FormData(form).get('answer') });
+      mbestResponses.set(key, { selected: selectedValues(new FormData(form)) });
       showGrade(null, false);
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      const selected = new FormData(form).get('answer');
-      if (!selected) return;
+      const selected = selectedValues(new FormData(form));
+      if (!selected.length) return;
       mbestResponses.set(key, { selected, graded: true });
       showGrade(selected, true);
     });
@@ -652,7 +661,7 @@ function showMbestAnswer(page, unit, question, number) {
     const model = element('section', '', 'feedback');
     model.hidden = !saved?.graded;
     model.setAttribute('role', 'status');
-    model.append(element('h4', '학습지 서술형 정답'));
+    model.append(element('h4', unit.modelTitle ?? '학습지 서술형 정답'));
     if (question.modelOriginal) model.append(mbestExcerpt(unit, question.modelOriginal));
     else model.append(element('p', question.model, 'mbest-verbatim'));
     field.addEventListener('input', () => {
@@ -684,7 +693,7 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
   const picker = element('select');
   unit.answers.forEach((_, index) => {
     const item = data.questions[index + 1];
-    const name = item.part ? `${item.part}부 ${item.sourceNumber}번` : `${index + 1}번`;
+    const name = item.pickerLabel ?? (item.part ? `${item.part}부 ${item.sourceNumber}번` : `${index + 1}번`);
     picker.add(new Option(name, index + 1));
   });
   picker.value = String(number);
@@ -697,6 +706,11 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
   if (question.shared) {
     const passage = element('section', '', 'mbest-passage');
     passage.append(element('h4', '지문'), ...data.questions[`shared-${question.shared}`].map(part => mbestExcerpt(unit, part)));
+    page.append(passage);
+  }
+  if (question.passage) {
+    const passage = element('section', '', 'mbest-passage');
+    passage.append(element('h4', '지문'), element('p', question.passage, 'mbest-verbatim'));
     page.append(passage);
   }
   if (question.context) {
@@ -726,6 +740,7 @@ function showMbest() {
   const controls = element('div', '', 'mbest-controls');
   const subjects = {
     social: { name: '사회', units: mbestSocial, originals: mbestSocialOriginals },
+    english: { name: '영어', units: mbestEnglish, originals: mbestEnglishOriginals },
     korean: { name: '국어', units: mbestKorean, originals: mbestOriginals }
   };
   const subjectPicker = element('div', '', 'subjects');
@@ -783,10 +798,12 @@ function showMbest() {
       mbestPositions.set(unit.id, number);
       renderUnit(true);
     }, focus);
-    const key = element('details', '', 'card mbest-originals');
-    const pages = unit.answerPages ?? [unit.answerPage];
-    key.append(element('summary', '전체 정답지 원문 보기'), ...pages.map(page => mbestSheet(unit, page)));
-    panel.append(key);
+    const pages = unit.answerPages ?? (unit.answerPage ? [unit.answerPage] : []);
+    if (pages.length) {
+      const key = element('details', '', 'card mbest-originals');
+      key.append(element('summary', '전체 정답지 원문 보기'), ...pages.map(page => mbestSheet(unit, page)));
+      panel.append(key);
+    }
   }
 
   picker.addEventListener('change', () => {
