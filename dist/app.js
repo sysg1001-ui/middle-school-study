@@ -502,17 +502,17 @@ function showMbestAnswer(page, unit, number) {
   }
   const saved = mbestResponses.get(key);
   field.value = saved?.value ?? '';
+  const feedback = answer ? element('p', saved?.feedback ?? '') : null;
   label.append(field);
   row.append(label);
   field.addEventListener('input', () => {
     mbestResponses.set(key, { value: field.value });
-    if (answer) feedback.textContent = '';
+    if (feedback) feedback.textContent = '';
   });
   if (answer) {
     const check = element('button', '채점');
     check.type = 'button';
     check.setAttribute('aria-label', `${number}번 채점`);
-    const feedback = element('p', saved?.feedback ?? '');
     feedback.setAttribute('role', 'status');
     check.addEventListener('click', () => {
       feedback.textContent = field.value === '' ? '보기를 골라 주세요.' : Number(field.value) === answer

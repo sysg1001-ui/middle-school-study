@@ -160,8 +160,12 @@ test('Mbest keeps every worksheet question, grades choices and lets students com
   const first = find(node => node.className === 'mbest-response');
   const [label, check, result] = first.children;
   label.children[0].value = '5';
+  label.children[0].events.input();
   check.events.click();
   assert.equal(result.textContent, '정답이에요.');
+  label.children[0].value = '4';
+  label.children[0].events.input();
+  assert.equal(result.textContent, '');
   const written = find(node => node.textContent === '서술형 정답 보기');
   assert.match(written ? written.tag : '', /summary/);
 });
