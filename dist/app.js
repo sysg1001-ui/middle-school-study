@@ -725,15 +725,26 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
 function showMbest() {
   const controls = element('div', '', 'mbest-controls');
   const subjects = {
-    korean: { units: mbestKorean, originals: mbestOriginals },
-    social: { units: mbestSocial, originals: mbestSocialOriginals }
+    social: { name: '사회', units: mbestSocial, originals: mbestSocialOriginals },
+    korean: { name: '국어', units: mbestKorean, originals: mbestOriginals }
   };
-  const subjectLabel = element('label', '과목');
-  const subjectPicker = element('select', '', 'mbest-subject-picker');
-  subjectPicker.add(new Option('국어', 'korean'));
-  subjectPicker.add(new Option('사회', 'social'));
-  subjectPicker.value = mbestSubject;
-  subjectLabel.append(subjectPicker);
+  const subjectPicker = element('div', '', 'subjects');
+  subjectPicker.setAttribute('role', 'group');
+  subjectPicker.setAttribute('aria-label', '엠베스트 과목');
+  const subjectButtons = Object.entries(subjects).map(([key, { name }]) => {
+    const button = element('button', name);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', key === mbestSubject);
+    button.addEventListener('click', () => {
+      if (key === mbestSubject) return;
+      mbestSubject = key;
+      for (const option of subjectButtons) option.setAttribute('aria-pressed', option === button);
+      renderPicker();
+      renderUnit();
+    });
+    return button;
+  });
+  subjectPicker.append(...subjectButtons);
   const label = element('label', '단원');
   const picker = element('select', '', 'mbest-unit-picker');
   function renderPicker() {
@@ -754,8 +765,8 @@ function showMbest() {
     return button;
   });
   modes.append(...buttons);
-  controls.append(subjectLabel, label, modes);
-  content.append(controls, panel);
+  controls.append(label, modes);
+  content.append(subjectPicker, controls, panel);
 
   function renderUnit(focus = false) {
     buttons[0].setAttribute('aria-pressed', mbestMode === 'notes');
@@ -778,11 +789,6 @@ function showMbest() {
     panel.append(key);
   }
 
-  subjectPicker.addEventListener('change', () => {
-    mbestSubject = subjectPicker.value;
-    renderPicker();
-    renderUnit();
-  });
   picker.addEventListener('change', () => {
     mbestUnitIndices[mbestSubject] = Number(picker.value);
     renderUnit();

@@ -15,14 +15,16 @@ class Element {
     this.children = [];
     this.dataset = {};
     this.events = {};
+    this.attributes = new Map();
   }
   append(...nodes) { this.children.push(...nodes); }
   prepend(...nodes) { this.children.unshift(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
   add(node) { this.append(node); }
   get firstElementChild() { return this.children[0] ?? null; }
-  setAttribute() {}
-  removeAttribute() {}
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  removeAttribute(name) { this.attributes.delete(name); }
   addEventListener(name, listener) { this.events[name] = listener; }
   showModal() { this.open = true; }
   cloneNode(deep) {
@@ -234,9 +236,13 @@ test('Mbest social includes four units, filled notes, and worksheet grading', as
   window.events.hashchange();
   const content = context.document.querySelector('#content');
   const find = predicate => [...content.walk()].find(predicate);
-  const subject = find(node => node.className === 'mbest-subject-picker');
-  subject.value = 'social';
-  subject.events.change();
+  const picker = find(node => node.getAttribute('aria-label') === '엠베스트 과목');
+  const [social, korean] = picker.children;
+  assert.deepEqual(picker.children.map(node => [node.tag, node.textContent]), [['button', '사회'], ['button', '국어']]);
+  assert.equal(korean.getAttribute('aria-pressed'), 'true');
+  social.events.click();
+  assert.equal(social.getAttribute('aria-pressed'), 'true');
+  assert.equal(korean.getAttribute('aria-pressed'), 'false');
   assert.ok(find(node => node.tag === 'u' && node.textContent === '자아'));
   find(node => node.textContent === '학습지 문제').events.click();
   const form = find(node => node.tag === 'form');
@@ -254,6 +260,13 @@ test('Mbest social includes four units, filled notes, and worksheet grading', as
   text.value = '재사회화';
   text.events.input();
   find(node => node.tag === 'form').events.submit({ preventDefault() {} });
+  assert.ok(find(node => node.textContent === '재사회화'));
+
+  korean.events.click();
+  assert.equal(korean.getAttribute('aria-pressed'), 'true');
+  assert.ok(find(node => node.textContent === '/ 15문제'));
+  social.events.click();
+  assert.ok(find(node => node.textContent === '/ 34문제'));
   assert.ok(find(node => node.textContent === '재사회화'));
 });
 
