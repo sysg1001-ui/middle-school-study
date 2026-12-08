@@ -1,6 +1,6 @@
 // Run directly for a two-release browser test. Nothing here ships with the site.
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
@@ -9,14 +9,13 @@ import { promisify } from 'node:util';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const temp = await mkdtemp(join(tmpdir(), 'study-update-test-'));
-const sourceFiles = await readdir(join(project, 'dist'));
 const releases = JSON.parse(await readFile(join(project, 'releases.json'), 'utf8'));
 const [major, minor, patch] = releases[0].version.split('.').map(Number);
 const run = promisify(execFile);
 for (const release of [1, 2]) {
   const fixture = join(temp, String(release));
   await Promise.all(['dist', 'scripts'].map((directory) => mkdir(join(fixture, directory), { recursive: true })));
-  await Promise.all(sourceFiles.map((file) => copyFile(join(project, 'dist', file), join(fixture, 'dist', file))));
+  await cp(join(project, 'dist'), join(fixture, 'dist'), { recursive: true });
   await copyFile(join(project, 'scripts', 'build.mjs'), join(fixture, 'scripts', 'build.mjs'));
   const history = release === 1 ? releases : [{
     version: `${major}.${minor}.${patch + 1}`, date: releases[0].date, title: '브라우저 업데이트 검증',
@@ -32,7 +31,7 @@ let current = 1;
 let fault = '';
 const contentTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
+  '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2'
 };
 const server = createServer(async (request, response) => {

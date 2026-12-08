@@ -19,6 +19,7 @@
   <script src="{{ASSET_PATH}}hanmun-memory.js" defer></script>
   <script src="{{ASSET_PATH}}finals.js" defer></script>
   <script src="{{ASSET_PATH}}materials.js" defer></script>
+  <script src="{{ASSET_PATH}}mbest-korean.js" defer></script>
   <script src="{{ASSET_PATH}}app.js" defer></script>
   <script src="{{ASSET_PATH}}update.js" defer></script>
 </head>
@@ -33,6 +34,7 @@
         <a href="#practice" data-view="practice">문제 풀기</a>
         <a href="#review" data-view="review">오답 노트<span id="review-count" hidden></span></a>
         <a href="#textbooks" data-view="textbooks">교과서</a>
+        <a href="#mbest" data-view="mbest">엠베스트</a>
       </nav>
     </div>
   </header>
@@ -62,7 +64,7 @@
     <div id="workspace" aria-labelledby="section-title">
       <h2 id="section-title" tabindex="-1"></h2>
       <div id="subjects" class="subjects" aria-label="과목 선택"></div>
-      <div id="content"></div>
+      <div id="content" data-asset-path="{{ASSET_PATH}}"></div>
     </div>
     <template id="textbook-list">
       <div class="card textbook-card">

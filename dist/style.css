@@ -160,6 +160,21 @@ h2 { font-size: 26px; letter-spacing: -.05em; margin: 0 0 15px; }
 .hanmun-memory-feedback { font-family: var(--reading-font); overflow-wrap: anywhere; }
 .hanmun-memory-feedback:not(:empty) { margin-block: 10px; }
 .hanmun-memory-exercise > button + button { margin-inline-start: 8px; }
+.mbest-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 16px; }
+.mbest-controls label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-weight: 700; }
+.mbest-controls select { max-width: 100%; }
+.mbest-controls .subjects { margin: 0; }
+.mbest-summary dd { font-family: var(--reading-font); }
+.mbest-originals { margin-top: 14px; }
+.mbest-originals summary, .mbest-response summary { color: var(--accent); cursor: pointer; font-weight: 700; }
+.mbest-sheet { display: block; width: min(100%, 800px); margin: 12px auto 16px; text-align: center; color: var(--accent); }
+.mbest-sheet img { display: block; width: 100%; height: auto; margin-bottom: 5px; border: 1px solid var(--line); border-radius: 8px; }
+.mbest-sheet span { text-decoration: underline; }
+.mbest-response { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 10px; border-top: 1px solid var(--line); }
+.mbest-response label { display: flex; align-items: center; gap: 9px; font-weight: 700; max-width: 100%; }
+.mbest-response label:has(textarea), .mbest-response details { flex: 1 1 100%; }
+.mbest-response textarea { min-width: 0; flex: 1; padding: 8px; font: inherit; color: inherit; background: white; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.mbest-response button, .mbest-response select { min-height: 44px; }
 .card .passage { background: var(--tint); border-inline-start: 3px solid #e99dc2; padding: 10px 13px; white-space: pre-wrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .actions button, .actions a { border-radius: 10px; padding: 10px 14px; font-weight: 700; }

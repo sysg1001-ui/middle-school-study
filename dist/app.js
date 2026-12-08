@@ -3,7 +3,7 @@ const subjectPicker = document.querySelector('#subjects');
 const content = document.querySelector('#content');
 const title = document.querySelector('#section-title');
 const menu = [...document.querySelectorAll('[data-view]')];
-const viewLabels = { summary: '시험 범위', notes: '요약정리', practice: '문제 풀기', review: '오답 노트', textbooks: '교과서 목록' };
+const viewLabels = { summary: '시험 범위', notes: '요약정리', practice: '문제 풀기', review: '오답 노트', textbooks: '교과서 목록', mbest: '엠베스트' };
 const storageKey = 'middle-school-study-v1';
 const practiceSize = 16;
 const practiceOffsets = new Map();
@@ -466,8 +466,134 @@ function showPracticeControls(data, questions) {
   });
 }
 
+let mbestUnitIndex = 0;
+let mbestMode = 'notes';
+const mbestResponses = new Map();
+
+function mbestSheet(unit, page) {
+  const path = `${content.dataset.assetPath ?? ''}mbest/${unit.id}-${page}.webp`;
+  const image = element('img');
+  image.src = path;
+  image.alt = `${unit.title} 학습지 PDF ${page}쪽`;
+  image.loading = 'lazy';
+  image.width = 1365;
+  image.height = 1930;
+  const link = element('a', '', 'mbest-sheet');
+  link.href = path;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.setAttribute('aria-label', `${image.alt} 원문 크게 보기 (새 탭)`);
+  link.append(image, element('span', '원문 크게 보기'));
+  return link;
+}
+
+function showMbestAnswer(page, unit, number) {
+  const answer = unit.answers[number - 1];
+  const key = `${unit.id}:${number}`;
+  const row = element('div', '', 'mbest-response');
+  const label = element('label', `${number}번`);
+  const field = element(answer ? 'select' : 'textarea');
+  if (answer) {
+    field.add(new Option('번호 선택', ''));
+    for (const [index, symbol] of [...'①②③④⑤'].entries()) field.add(new Option(symbol, index + 1));
+  } else {
+    field.rows = 2;
+    field.placeholder = '서술형 답 쓰기';
+  }
+  const saved = mbestResponses.get(key);
+  field.value = saved?.value ?? '';
+  label.append(field);
+  row.append(label);
+  field.addEventListener('input', () => {
+    mbestResponses.set(key, { value: field.value });
+    if (answer) feedback.textContent = '';
+  });
+  if (answer) {
+    const check = element('button', '채점');
+    check.type = 'button';
+    check.setAttribute('aria-label', `${number}번 채점`);
+    const feedback = element('p', saved?.feedback ?? '');
+    feedback.setAttribute('role', 'status');
+    check.addEventListener('click', () => {
+      feedback.textContent = field.value === '' ? '보기를 골라 주세요.' : Number(field.value) === answer
+        ? '정답이에요.' : `정답은 ${'①②③④⑤'[answer - 1]}번이에요.`;
+      mbestResponses.set(key, { value: field.value, feedback: feedback.textContent });
+    });
+    row.append(check, feedback);
+  } else {
+    const model = element('details');
+    model.append(element('summary', '서술형 정답 보기'), mbestSheet(unit, unit.answerPage));
+    const note = unit.answerNotes?.[number];
+    if (note) model.append(element('p', note, 'detail'));
+    row.append(model);
+  }
+  page.append(row);
+}
+
+function showMbest() {
+  const controls = element('div', '', 'mbest-controls');
+  const label = element('label', '국어 단원');
+  const picker = element('select');
+  mbestKorean.forEach((unit, index) => picker.add(new Option(unit.title, index)));
+  picker.value = String(mbestUnitIndex);
+  label.append(picker);
+  const modes = element('div', '', 'subjects');
+  const panel = element('div', '', 'stack');
+  const buttons = [['notes', '요약정리'], ['practice', '학습지 문제']].map(([mode, text]) => {
+    const button = element('button', text);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      mbestMode = mode;
+      renderUnit();
+    });
+    return button;
+  });
+  modes.append(...buttons);
+  controls.append(label, modes);
+  content.append(controls, panel);
+
+  function renderUnit() {
+    buttons[0].setAttribute('aria-pressed', mbestMode === 'notes');
+    buttons[1].setAttribute('aria-pressed', mbestMode === 'practice');
+    panel.replaceChildren();
+    const unit = mbestKorean[mbestUnitIndex];
+    if (mbestMode === 'notes') {
+      const article = card(unit.title);
+      article.className = 'card mbest-summary';
+      showNoteSection(article, '핵심 정리', unit.topics);
+      const originals = element('details', '', 'mbest-originals');
+      originals.append(element('summary', '학습지 요약과 빈칸 정답 원문 보기'));
+      for (const page of unit.summaryPages) originals.append(mbestSheet(unit, page));
+      article.append(originals);
+      panel.append(article);
+      return;
+    }
+    panel.append(element('p', '학습지에 나온 번호대로 보기를 고르거나 서술형 답을 쓰세요. 원문을 누르면 확대해서 볼 수 있어요.', 'study-intro'));
+    for (const [pageNumber, first, last] of unit.problemPages) {
+      const page = card(`${first}~${last}번`);
+      page.append(mbestSheet(unit, pageNumber));
+      for (let number = first; number <= last; number++) showMbestAnswer(page, unit, number);
+      panel.append(page);
+    }
+    const key = element('details', '', 'card mbest-originals');
+    key.append(element('summary', '전체 정답지 원문 보기'), mbestSheet(unit, unit.answerPage));
+    for (const note of Object.values(unit.answerNotes ?? {})) key.append(element('p', note, 'detail'));
+    panel.append(key);
+  }
+
+  picker.addEventListener('change', () => {
+    mbestUnitIndex = Number(picker.value);
+    renderUnit();
+  });
+  renderUnit();
+}
+
 function renderContent() {
   content.replaceChildren();
+  if (view === 'mbest') {
+    showMbest();
+    return;
+  }
   if (view === 'textbooks') {
     content.append(document.querySelector('#textbook-list').content.cloneNode(true));
     return;
@@ -517,8 +643,9 @@ function renderView(moveFocus = false) {
   const hash = location.hash.slice(1);
   view = Object.hasOwn(viewLabels, hash) ? hash : 'summary';
   title.textContent = viewLabels[view];
-  examPicker.closest('.controls').hidden = view === 'textbooks';
-  subjectPicker.hidden = view === 'textbooks';
+  const usesExam = view !== 'textbooks' && view !== 'mbest';
+  examPicker.closest('.controls').hidden = !usesExam;
+  subjectPicker.hidden = !usesExam;
   for (const link of menu) {
     if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
