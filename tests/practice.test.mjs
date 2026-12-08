@@ -4,7 +4,7 @@ import { createContext, runInContext } from 'node:vm';
 import test from 'node:test';
 
 const scripts = await Promise.all(
-  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'app'].map((name) =>
+  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'mbest-social', 'app'].map((name) =>
     readFile(new URL(`../dist/${name}.js`, import.meta.url), 'utf8')
   )
 );
@@ -166,7 +166,7 @@ test('Mbest fills the worksheet notes and grades one original question on submit
   const content = context.document.querySelector('#content');
   const find = (predicate) => [...content.walk()].find(predicate);
   assert.ok(find(node => node.textContent === '공통된 성질에 따라 묶은 단어의 갈래'));
-  const unitPicker = find(node => node.tag === 'select');
+  const unitPicker = find(node => node.className === 'mbest-unit-picker');
   for (const [index, unit] of units.entries()) {
     unitPicker.value = String(index);
     unitPicker.events.change();
@@ -201,6 +201,60 @@ test('Mbest fills the worksheet notes and grades one original question on submit
   find(node => node.tag === 'form').events.submit({ preventDefault() {} });
   assert.equal(feedback().hidden, false);
   assert.ok(find(node => node.textContent?.includes('ⓒ의 기본형은')));
+});
+
+test('Mbest social includes four units, filled notes, and worksheet grading', async () => {
+  const { context, window } = openPage(new Map(), new Map());
+  const units = runInContext('mbestSocial', context);
+  const originals = runInContext('mbestSocialOriginals', context);
+  assert.deepEqual(Array.from(units, unit => unit.answers.length), [34, 32, 32, 34]);
+  assert.deepEqual(Array.from(units, unit => unit.answers[0]), [5, 1, 2, 3]);
+  assert.equal(units.flatMap(unit => unit.answers).filter(Boolean).length, 110);
+  for (const unit of units) {
+    const data = originals[unit.id];
+    const pages = new Set([...unit.summaryPages, ...unit.answerPages]);
+    for (const [index, answer] of unit.answers.entries()) {
+      const question = data.questions[index + 1];
+      assert.ok(question.prompt);
+      assert.equal(question.choices?.length ?? 0, answer ? 5 : 0);
+      assert.equal(Boolean(question.model), answer === 0);
+      pages.add(question.page);
+      const passages = question.shared ? data.questions[`shared-${question.shared}`] : [];
+      for (const part of [...passages, ...question.context ?? []]) {
+        const [left, top, right, bottom] = part.rect;
+        assert.ok(0 <= left && left < right && right <= 100);
+        assert.ok(0 <= top && top < bottom && bottom <= 100);
+        pages.add(part.page);
+      }
+    }
+    for (const page of pages) await readFile(new URL(`../dist/mbest/${unit.id}-${page}.webp`, import.meta.url));
+  }
+
+  context.location.hash = '#mbest';
+  window.events.hashchange();
+  const content = context.document.querySelector('#content');
+  const find = predicate => [...content.walk()].find(predicate);
+  const subject = find(node => node.className === 'mbest-subject-picker');
+  subject.value = 'social';
+  subject.events.change();
+  assert.ok(find(node => node.tag === 'u' && node.textContent === '자아'));
+  find(node => node.textContent === '학습지 문제').events.click();
+  const form = find(node => node.tag === 'form');
+  form.selection = '5';
+  form.events.change();
+  assert.equal(find(node => node.className === 'feedback').hidden, true);
+  form.events.submit({ preventDefault() {} });
+  assert.equal(find(node => node.className === 'feedback').textContent, '정답이에요!');
+
+  const question = find(node => node.className === 'mbest-question-controls').children[0].children[0];
+  question.value = '12';
+  question.events.change();
+  assert.ok(find(node => node.className === 'mbest-passage'));
+  const text = find(node => node.tag === 'textarea');
+  text.value = '재사회화';
+  text.events.input();
+  find(node => node.tag === 'form').events.submit({ preventDefault() {} });
+  assert.ok(find(node => node.textContent === '재사회화'));
 });
 
 test('Hanmun memorization shows Hanja with Korean meaning and reading choices, and retries misses', () => {

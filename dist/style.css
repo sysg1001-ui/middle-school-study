@@ -183,6 +183,7 @@ h2 { font-size: 26px; letter-spacing: -.05em; margin: 0 0 15px; }
 .mbest-excerpt { position: relative; width: min(100%, 44rem); margin: 10px auto; overflow: hidden; background: white; }
 .mbest-excerpt img { position: absolute; inset: 0 auto auto 0; height: auto; max-width: none; }
 .mbest-question h3:focus { outline-offset: 2px; }
+.mbest-source-prompt { white-space: pre-line; }
 .mbest-question-controls { display: flex; align-items: center; gap: 6px; }
 .mbest-question-controls label { display: inline-flex; align-items: center; gap: 8px; }
 .mbest-passage { padding: 8px; background: var(--tint); border-radius: 10px; }

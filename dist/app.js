@@ -466,8 +466,9 @@ function showPracticeControls(data, questions) {
   });
 }
 
-let mbestUnitIndex = 0;
+let mbestSubject = 'korean';
 let mbestMode = 'notes';
+const mbestUnitIndices = { korean: 0, social: 0 };
 const mbestResponses = new Map();
 const mbestPositions = new Map();
 
@@ -481,8 +482,9 @@ function mbestSheet(unit, page) {
   image.src = path;
   image.alt = `${unit.title} 학습지 PDF ${page}쪽`;
   image.loading = 'lazy';
-  image.width = 1365;
-  image.height = 1930;
+  const [pageWidth, pageHeight] = unit.pageSize ?? [1365, 1930];
+  image.width = pageWidth;
+  image.height = pageHeight;
   const link = element('a', '', 'mbest-sheet');
   link.href = path;
   link.target = '_blank';
@@ -494,24 +496,35 @@ function mbestSheet(unit, page) {
 
 function mbestExcerpt(unit, { page, rect, text }) {
   const [left, top, right, bottom] = rect;
+  const [pageWidth, pageHeight] = unit.pageSize ?? [1365, 1930];
   const width = right - left;
   const frame = element('div', '', 'mbest-excerpt');
-  frame.setAttribute('style', `aspect-ratio: ${1365 * width} / ${1930 * (bottom - top)}`);
+  frame.setAttribute('style', `aspect-ratio: ${pageWidth * width} / ${pageHeight * (bottom - top)}`);
   const image = element('img');
   image.alt = text;
   image.src = mbestPageUrl(unit, page);
-  image.width = 1365;
-  image.height = 1930;
+  image.width = pageWidth;
+  image.height = pageHeight;
   image.setAttribute('style', `width: ${10000 / width}%; transform: translate(-${left}%, -${top}%)`);
   frame.append(image);
   return frame;
 }
 
-function mbestAnswerText(tag, text, filledAnswers, className) {
+function mbestAnswerText(tag, text, data, className) {
   const node = element(tag, '', className);
+  if (data.parentheticalAnswers) {
+    let cursor = 0;
+    for (const match of text.matchAll(/\([ \t]+([^()\n]+?)[ \t]+\)/g)) {
+      const start = match.index + match[0].indexOf(match[1]);
+      node.append(document.createTextNode(text.slice(cursor, start)), element('u', match[1]));
+      cursor = start + match[1].length;
+    }
+    node.append(document.createTextNode(text.slice(cursor)));
+    return node;
+  }
   let cursor = 0;
   for (const match of text.matchAll(/(\d+)\)/g)) {
-    const answer = filledAnswers[Number(match[1]) - 1];
+    const answer = data.filledAnswers[Number(match[1]) - 1];
     const start = match.index + match[0].length;
     if (!answer || !text.startsWith(answer, start)) continue;
     node.append(document.createTextNode(text.slice(cursor, start)), element('u', answer));
@@ -522,7 +535,7 @@ function mbestAnswerText(tag, text, filledAnswers, className) {
   return node;
 }
 
-function mbestTable(rows, filledAnswers) {
+function mbestTable(rows, data) {
   const container = element('div', '', 'mbest-table');
   const table = element('table');
   const body = element('tbody');
@@ -530,14 +543,15 @@ function mbestTable(rows, filledAnswers) {
   for (const row of rows) {
     const tr = element('tr');
     if (!hasSpans && row.length > 1 && row[0] && row.slice(1).every(cell => !cell)) {
-      const header = mbestAnswerText('th', row[0], filledAnswers);
+      const header = mbestAnswerText('th', row[0], data);
       header.colSpan = row.length;
       tr.append(header);
     } else {
       for (const [index, value] of row.entries()) {
         const entry = typeof value === 'string' ? { text: value } : value;
-        const rowHeader = entry.rowSpan || (!hasSpans && index === 0);
-        const cell = mbestAnswerText(entry.header || rowHeader ? 'th' : 'td', entry.text, filledAnswers);
+        const rowHeader = entry.rowHeader || entry.rowSpan || (!hasSpans && index === 0);
+        const cell = mbestAnswerText(entry.header || rowHeader ? 'th' : 'td', entry.text, data,
+          data.parentheticalAnswers ? 'mbest-verbatim' : undefined);
         if (entry.header || rowHeader) cell.scope = entry.header ? 'col' : 'row';
         if (entry.rowSpan) cell.rowSpan = entry.rowSpan;
         if (entry.colSpan) cell.colSpan = entry.colSpan;
@@ -556,11 +570,12 @@ function showMbestNotes(unit, data, panel) {
   article.className = 'card mbest-summary';
   for (const { heading, blocks } of data.sections) {
     const section = element('section', '', 'mbest-note');
-    section.append(mbestAnswerText('h4', heading, data.filledAnswers));
+    section.append(mbestAnswerText('h4', heading, data));
     for (const block of blocks) {
-      if (block.rows) section.append(mbestTable(block.rows, data.filledAnswers));
-      else if (block.heading) section.append(mbestAnswerText('h5', block.heading, data.filledAnswers));
-      else section.append(mbestAnswerText('p', block.text, data.filledAnswers, 'mbest-verbatim'));
+      if (block.rows) section.append(mbestTable(block.rows, data));
+      else if (block.heading) section.append(mbestAnswerText('h5', block.heading, data));
+      else if (block.original) section.append(mbestExcerpt(unit, block.original));
+      else section.append(mbestAnswerText('p', block.text, data, 'mbest-verbatim'));
     }
     article.append(section);
   }
@@ -660,25 +675,34 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
   const page = card();
   page.className = 'card mbest-question';
   const heading = page.firstElementChild;
-  heading.append(...mbestTextNodes(`${number}. ${question.prompt}`, question.underlines));
+  if (question.section) heading.className = 'mbest-source-prompt';
+  heading.append(...mbestTextNodes(`${question.sourceNumber ?? number}. ${question.prompt}`, question.underlines));
   heading.tabIndex = -1;
-  page.prepend(element('p', '엠베스트 학습지', 'tag'));
+  page.prepend(element('p', question.section ?? '엠베스트 학습지', 'tag'));
   const controls = element('div', '', 'mbest-question-controls');
   const label = element('label', '문제 번호');
   const picker = element('select');
-  unit.answers.forEach((_, index) => picker.add(new Option(`${index + 1}번`, index + 1)));
+  unit.answers.forEach((_, index) => {
+    const item = data.questions[index + 1];
+    const name = item.part ? `${item.part}부 ${item.sourceNumber}번` : `${index + 1}번`;
+    picker.add(new Option(name, index + 1));
+  });
   picker.value = String(number);
   picker.addEventListener('change', () => selectQuestion(Number(picker.value)));
   label.append(picker);
   controls.append(label, element('span', `/ ${unit.answers.length}문제`, 'detail'));
   panel.append(controls);
 
+  if (question.notice) page.append(element('p', question.notice, 'feedback'));
   if (question.shared) {
     const passage = element('section', '', 'mbest-passage');
     passage.append(element('h4', '지문'), ...data.questions[`shared-${question.shared}`].map(part => mbestExcerpt(unit, part)));
     page.append(passage);
   }
-  if (question.context) page.append(mbestExcerpt(unit, question.context));
+  if (question.context) {
+    const excerpts = Array.isArray(question.context) ? question.context : [question.context];
+    page.append(...excerpts.map(part => mbestExcerpt(unit, part)));
+  }
   showMbestAnswer(page, unit, question, number);
 
   const navigation = element('div', '', 'mbest-question-nav');
@@ -700,10 +724,23 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
 
 function showMbest() {
   const controls = element('div', '', 'mbest-controls');
-  const label = element('label', '국어 단원');
-  const picker = element('select');
-  mbestKorean.forEach((unit, index) => picker.add(new Option(unit.title, index)));
-  picker.value = String(mbestUnitIndex);
+  const subjects = {
+    korean: { units: mbestKorean, originals: mbestOriginals },
+    social: { units: mbestSocial, originals: mbestSocialOriginals }
+  };
+  const subjectLabel = element('label', '과목');
+  const subjectPicker = element('select', '', 'mbest-subject-picker');
+  subjectPicker.add(new Option('국어', 'korean'));
+  subjectPicker.add(new Option('사회', 'social'));
+  subjectPicker.value = mbestSubject;
+  subjectLabel.append(subjectPicker);
+  const label = element('label', '단원');
+  const picker = element('select', '', 'mbest-unit-picker');
+  function renderPicker() {
+    picker.replaceChildren();
+    subjects[mbestSubject].units.forEach((unit, index) => picker.add(new Option(unit.title, index)));
+    picker.value = String(mbestUnitIndices[mbestSubject]);
+  }
   label.append(picker);
   const modes = element('div', '', 'subjects');
   const panel = element('div', '', 'stack');
@@ -717,15 +754,16 @@ function showMbest() {
     return button;
   });
   modes.append(...buttons);
-  controls.append(label, modes);
+  controls.append(subjectLabel, label, modes);
   content.append(controls, panel);
 
   function renderUnit(focus = false) {
     buttons[0].setAttribute('aria-pressed', mbestMode === 'notes');
     buttons[1].setAttribute('aria-pressed', mbestMode === 'practice');
     panel.replaceChildren();
-    const unit = mbestKorean[mbestUnitIndex];
-    const data = mbestOriginals[unit.id];
+    const { units, originals } = subjects[mbestSubject];
+    const unit = units[mbestUnitIndices[mbestSubject]];
+    const data = originals[unit.id];
     if (mbestMode === 'notes') {
       showMbestNotes(unit, data, panel);
       return;
@@ -735,14 +773,21 @@ function showMbest() {
       renderUnit(true);
     }, focus);
     const key = element('details', '', 'card mbest-originals');
-    key.append(element('summary', '전체 정답지 원문 보기'), mbestSheet(unit, unit.answerPage));
+    const pages = unit.answerPages ?? [unit.answerPage];
+    key.append(element('summary', '전체 정답지 원문 보기'), ...pages.map(page => mbestSheet(unit, page)));
     panel.append(key);
   }
 
-  picker.addEventListener('change', () => {
-    mbestUnitIndex = Number(picker.value);
+  subjectPicker.addEventListener('change', () => {
+    mbestSubject = subjectPicker.value;
+    renderPicker();
     renderUnit();
   });
+  picker.addEventListener('change', () => {
+    mbestUnitIndices[mbestSubject] = Number(picker.value);
+    renderUnit();
+  });
+  renderPicker();
   renderUnit();
 }
 
