@@ -4,7 +4,7 @@ import { createContext, runInContext } from 'node:vm';
 import test from 'node:test';
 
 const scripts = await Promise.all(
-  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'mbest-social', 'mbest-english', 'app'].map((name) =>
+  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'mbest-social', 'mbest-english', 'mbest-science', 'app'].map((name) =>
     readFile(new URL(`../dist/${name}.js`, import.meta.url), 'utf8')
   )
 );
@@ -240,7 +240,7 @@ test('Mbest social includes four units, filled notes, and worksheet grading', as
   const picker = find(node => node.getAttribute('aria-label') === '엠베스트 과목');
   const [social, , korean] = picker.children;
   assert.deepEqual(picker.children.map(node => [node.tag, node.textContent]),
-    [['button', '사회'], ['button', '영어'], ['button', '국어']]);
+    [['button', '사회'], ['button', '영어'], ['button', '국어'], ['button', '과학']]);
   assert.equal(korean.getAttribute('aria-pressed'), 'true');
   social.events.click();
   assert.equal(social.getAttribute('aria-pressed'), 'true');
@@ -272,20 +272,39 @@ test('Mbest social includes four units, filled notes, and worksheet grading', as
   assert.ok(find(node => node.textContent === '재사회화'));
 });
 
-test('Mbest English keeps both lessons and grades a select-all question as a set', async () => {
+test('Mbest English shows only notes when switching from practice in another subject', () => {
   const { context, window } = openPage(new Map(), new Map());
-  const units = runInContext('mbestEnglish', context);
-  const originals = runInContext('mbestEnglishOriginals', context);
-  assert.deepEqual(Array.from(units, unit => unit.answers.length), [49, 45]);
+  context.location.hash = '#mbest';
+  window.events.hashchange();
+  const content = context.document.querySelector('#content');
+  const find = predicate => [...content.walk()].find(predicate);
+  find(node => node.textContent === '학습지 문제').events.click();
+  assert.ok(find(node => node.className === 'mbest-response'));
+  find(node => node.tag === 'button' && node.textContent === '영어').events.click();
+  assert.ok(find(node => node.tag === 'u' && node.textContent === 'am in charge of'));
+  assert.equal(find(node => node.textContent === '학습지 문제'), undefined);
+  assert.equal(find(node => node.className === 'mbest-response'), undefined);
+  const picker = find(node => node.className === 'mbest-unit-picker');
+  picker.value = '1';
+  picker.events.change();
+  assert.ok(find(node => node.tag === 'h3' && node.textContent === '동아(윤) 8과'));
+});
+
+test('Mbest science shows filled concept pages and grades both papers with their official keys', async () => {
+  const { context, window } = openPage(new Map(), new Map());
+  const units = runInContext('mbestScience', context);
+  const originals = runInContext('mbestScienceOriginals', context);
+  assert.deepEqual(Array.from(units, unit => unit.answers.length), [71, 89]);
+  assert.deepEqual(Array.from(units, unit => unit.answerPages.length), [2, 2]);
   for (const unit of units) {
     const data = originals[unit.id];
-    const pages = new Set(unit.summaryPages);
+    const pages = new Set([...unit.summaryPages, ...unit.answerPages]);
     for (const [index, answer] of unit.answers.entries()) {
       const question = data.questions[index + 1];
       assert.ok(question.prompt);
-      assert.equal(question.choices?.length ?? 0, answer ? 5 : 0);
-      assert.equal(Boolean(question.model), answer === 0);
-      for (const value of [answer].flat()) assert.ok(Number.isInteger(value) && value >= 0 && value <= 5);
+      assert.equal(question.choices?.length ?? 0, answer ? question.section.endsWith('개념 확인') ? 2 : 5 : 0);
+      assert.equal(Boolean(question.modelOriginal), answer === 0);
+      assert.ok(answer >= 0 && answer <= 5);
       pages.add(question.page);
       if (question.shared) {
         for (const passage of data.questions[`shared-${question.shared}`]) pages.add(passage.page);
@@ -298,23 +317,22 @@ test('Mbest English keeps both lessons and grades a select-all question as a set
   window.events.hashchange();
   const content = context.document.querySelector('#content');
   const find = predicate => [...content.walk()].find(predicate);
-  find(node => node.tag === 'button' && node.textContent === '영어').events.click();
-  assert.ok(find(node => node.tag === 'u' && node.textContent === 'am in charge of'));
+  find(node => node.tag === 'button' && node.textContent === '과학').events.click();
+  assert.ok(find(node => node.tag === 'u' && node.textContent === '반비례'));
   find(node => node.textContent === '학습지 문제').events.click();
+  const first = find(node => node.tag === 'form');
+  first.selection = '5';
+  first.events.submit({ preventDefault() {} });
+  assert.equal(find(node => node.className === 'feedback').textContent, '정답이에요!');
+
   const number = find(node => node.className === 'mbest-question-controls').children[0].children[0];
-  number.value = '49';
+  number.value = '24';
   number.events.change();
-  const form = find(node => node.tag === 'form');
-  const feedback = find(node => node.className === 'feedback');
-  assert.equal([...form.walk()].filter(node => node.type === 'checkbox').length, 5);
-  form.selections = ['3'];
-  form.events.submit({ preventDefault() {} });
-  assert.match(feedback.textContent, /정답은/);
-  form.selections = ['4', '3'];
-  form.events.change();
-  assert.equal(feedback.hidden, true);
-  form.events.submit({ preventDefault() {} });
-  assert.equal(feedback.textContent, '정답이에요!');
+  assert.equal(find(node => node.className === 'feedback').hidden, true);
+  find(node => node.tag === 'textarea').value = '기체 입자 사이의 거리가 늘어난다.';
+  find(node => node.tag === 'form').events.submit({ preventDefault() {} });
+  assert.equal(find(node => node.className === 'feedback').hidden, false);
+  assert.ok(find(node => node.tag === 'img' && node.alt === '1회 서술형 1번 정답지 답안'));
 });
 
 test('Hanmun memorization shows Hanja with Korean meaning and reading choices, and retries misses', () => {
@@ -333,10 +351,14 @@ test('Hanmun memorization shows Hanja with Korean meaning and reading choices, a
   const exercise = [...notes.walk()].find(node => node.className === 'hanmun-memory-exercise');
   picker.value = '1';
   picker.events.change();
-  for (const [index, answer] of decks[1].groups[0].items.entries()) {
+  const seasons = decks[1].groups[0].items;
+  const order = [];
+  for (let index = 0; index < seasons.length; index++) {
     const [progress, prompt, options, feedback, next] = exercise.children;
+    const answer = seasons.find(item => item.hanja === prompt.textContent);
+    assert.ok(answer);
+    order.push(prompt.textContent);
     assert.equal(progress.textContent, `${index + 1} / 24`);
-    assert.equal(prompt.textContent, answer.hanja);
     assert.ok(next.hidden);
     assert.equal(new Set(options.children.map(choice => choice.textContent)).size, 4);
     assert.ok(options.children.every(choice => !/\p{Script=Han}/u.test(choice.textContent)));
@@ -347,17 +369,21 @@ test('Hanmun memorization shows Hanja with Korean meaning and reading choices, a
     assert.equal(next.hidden, false);
     next.events.click();
   }
+  assert.deepEqual([...order].sort(), Array.from(seasons, item => item.hanja).sort());
+  assert.notDeepEqual(order, Array.from(seasons, item => item.hanja));
   assert.match(exercise.children[0].textContent, /24문제 중 23문제/);
   exercise.children[1].events.click();
   assert.equal(exercise.children[0].textContent, '1 / 1');
-  assert.equal(exercise.children[1].textContent, '立春');
+  assert.equal(exercise.children[1].textContent, order[0]);
   picker.value = '3';
   picker.events.change();
-  assert.equal(exercise.children[1].textContent, '有');
-  exercise.children[2].children.find(choice => choice.textContent === '있을 유').events.click();
+  const lesson = decks[3].groups[0].items;
+  const answer = lesson.find(item => item.hanja === exercise.children[1].textContent);
+  exercise.children[2].children.find(choice => choice.textContent === answer.choice).events.click();
   exercise.children[4].events.click();
-  assert.equal(exercise.children[1].textContent, '志');
-  assert.ok(exercise.children[2].children.some(choice => choice.textContent === '뜻 지'));
+  const nextAnswer = lesson.find(item => item.hanja === exercise.children[1].textContent);
+  assert.notEqual(nextAnswer, answer);
+  assert.ok(exercise.children[2].children.some(choice => choice.textContent === nextAnswer.choice));
 });
 
 test('Hanmun question and choice readings appear only after grading', () => {

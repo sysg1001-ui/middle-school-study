@@ -281,7 +281,17 @@ function showHanmunMemory(decks) {
   }
   function startDeck() {
     const { groups } = decks[Number(picker.value)];
-    startRound(groups.flatMap(({ items }) => items.map(answer => ({ answer, items }))));
+    startRound(groups.flatMap(({ items }) => {
+      const shuffled = [...items];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      if (shuffled.length > 1 && shuffled.every((item, index) => item === items[index])) {
+        shuffled.push(shuffled.shift());
+      }
+      return shuffled.map(answer => ({ answer, items }));
+    }));
   }
   function showPrompt(focus) {
     const progressLabel = element('p', `${index + 1} / ${round.length}`, 'tag');
@@ -468,7 +478,7 @@ function showPracticeControls(data, questions) {
 
 let mbestSubject = 'korean';
 let mbestMode = 'notes';
-const mbestUnitIndices = { korean: 0, social: 0, english: 0 };
+const mbestUnitIndices = { korean: 0, social: 0, english: 0, science: 0 };
 const mbestResponses = new Map();
 const mbestPositions = new Map();
 
@@ -494,7 +504,7 @@ function mbestSheet(unit, page) {
   return link;
 }
 
-function mbestExcerpt(unit, { page, rect, text }) {
+function mbestExcerpt(unit, { page, rect, text, fills }) {
   const [left, top, right, bottom] = rect;
   const [pageWidth, pageHeight] = unit.pageSize ?? [1365, 1930];
   const width = right - left;
@@ -507,6 +517,11 @@ function mbestExcerpt(unit, { page, rect, text }) {
   image.height = pageHeight;
   image.setAttribute('style', `width: ${10000 / width}%; transform: translate(-${left}%, -${top}%)`);
   frame.append(image);
+  for (const fill of fills ?? []) {
+    const answer = element('u', fill.text, 'mbest-excerpt-answer');
+    answer.setAttribute('style', `left:${fill.x}%; top:${fill.y}%; width:${fill.width}%; height:${fill.height}%; font-size:${fill.size}cqw; background:${fill.background}`);
+    frame.append(answer);
+  }
   return frame;
 }
 
@@ -627,6 +642,7 @@ function showMbestAnswer(page, unit, question, number) {
       input.checked = saved?.selected.includes(input.value) ?? false;
       const optionText = element('span', '', 'mbest-option-text');
       optionText.append(...mbestTextNodes(option.text, option.underlines));
+      if (option.original) optionText.append(mbestExcerpt(unit, option.original));
       label.append(input, optionText);
       fieldset.append(label);
     }
@@ -637,6 +653,7 @@ function showMbestAnswer(page, unit, question, number) {
       feedback.hidden = !graded;
       feedback.textContent = !graded ? '' : selected.length === correct.length && correct.every(value => selected.includes(value))
         ? '정답이에요!' : `정답은 ‘${correctChoice}’입니다.`;
+      if (graded && question.explanation) feedback.textContent += ` ${question.explanation}`;
     }
     showGrade(saved?.selected, saved?.graded);
     form.addEventListener('change', () => {
@@ -684,7 +701,8 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
   const page = card();
   page.className = 'card mbest-question';
   const heading = page.firstElementChild;
-  if (question.section) heading.className = 'mbest-source-prompt';
+  if (question.stem) heading.className = 'mbest-image-prompt';
+  else if (question.section) heading.className = 'mbest-source-prompt';
   heading.append(...mbestTextNodes(`${question.sourceNumber ?? number}. ${question.prompt}`, question.underlines));
   heading.tabIndex = -1;
   page.prepend(element('p', question.section ?? '엠베스트 학습지', 'tag'));
@@ -713,6 +731,7 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
     passage.append(element('h4', '지문'), element('p', question.passage, 'mbest-verbatim'));
     page.append(passage);
   }
+  if (question.stem) page.append(mbestExcerpt(unit, question.stem));
   if (question.context) {
     const excerpts = Array.isArray(question.context) ? question.context : [question.context];
     page.append(...excerpts.map(part => mbestExcerpt(unit, part)));
@@ -741,7 +760,8 @@ function showMbest() {
   const subjects = {
     social: { name: '사회', units: mbestSocial, originals: mbestSocialOriginals },
     english: { name: '영어', units: mbestEnglish, originals: mbestEnglishOriginals },
-    korean: { name: '국어', units: mbestKorean, originals: mbestOriginals }
+    korean: { name: '국어', units: mbestKorean, originals: mbestOriginals },
+    science: { name: '과학', units: mbestScience, originals: mbestScienceOriginals }
   };
   const subjectPicker = element('div', '', 'subjects');
   subjectPicker.setAttribute('role', 'group');
@@ -763,9 +783,12 @@ function showMbest() {
   const label = element('label', '단원');
   const picker = element('select', '', 'mbest-unit-picker');
   function renderPicker() {
+    const { units } = subjects[mbestSubject];
     picker.replaceChildren();
-    subjects[mbestSubject].units.forEach((unit, index) => picker.add(new Option(unit.title, index)));
-    picker.value = String(mbestUnitIndices[mbestSubject]);
+    units.forEach((unit, index) => picker.add(new Option(unit.title, index)));
+    const index = mbestUnitIndices[mbestSubject];
+    picker.value = String(index);
+    controls.replaceChildren(label, ...(units[index].answers?.length ? [modes] : []));
   }
   label.append(picker);
   const modes = element('div', '', 'subjects');
@@ -780,17 +803,16 @@ function showMbest() {
     return button;
   });
   modes.append(...buttons);
-  controls.append(label, modes);
   content.append(subjectPicker, controls, panel);
 
   function renderUnit(focus = false) {
+    const { units, originals } = subjects[mbestSubject];
+    const unit = units[mbestUnitIndices[mbestSubject]];
     buttons[0].setAttribute('aria-pressed', mbestMode === 'notes');
     buttons[1].setAttribute('aria-pressed', mbestMode === 'practice');
     panel.replaceChildren();
-    const { units, originals } = subjects[mbestSubject];
-    const unit = units[mbestUnitIndices[mbestSubject]];
     const data = originals[unit.id];
-    if (mbestMode === 'notes') {
+    if (!unit.answers?.length || mbestMode === 'notes') {
       showMbestNotes(unit, data, panel);
       return;
     }

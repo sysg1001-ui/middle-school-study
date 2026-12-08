@@ -180,8 +180,10 @@ h2 { font-size: 26px; letter-spacing: -.05em; margin: 0 0 15px; }
 .mbest-sheet { display: block; width: min(100%, 800px); margin: 12px auto 16px; text-align: center; color: var(--accent); }
 .mbest-sheet img { display: block; width: 100%; height: auto; margin-bottom: 5px; border: 1px solid var(--line); border-radius: 8px; }
 .mbest-sheet span { text-decoration: underline; }
-.mbest-excerpt { position: relative; width: min(100%, 44rem); margin: 10px auto; overflow: hidden; background: white; }
+.mbest-excerpt { position: relative; width: min(100%, 44rem); margin: 10px auto; overflow: hidden; background: white; container-type: inline-size; }
 .mbest-excerpt img { position: absolute; inset: 0 auto auto 0; height: auto; max-width: none; }
+.mbest-excerpt-answer { position: absolute; display: grid; place-items: center; color: #141414; line-height: 1; white-space: nowrap; }
+.mbest-image-prompt:not(:focus-visible) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .mbest-question h3:focus { outline-offset: 2px; }
 .mbest-source-prompt { white-space: pre-line; }
 .mbest-question-controls { display: flex; align-items: center; gap: 6px; }
@@ -195,6 +197,7 @@ h2 { font-size: 26px; letter-spacing: -.05em; margin: 0 0 15px; }
 .mbest-response fieldset input { flex: none; }
 .mbest-response fieldset span { overflow-wrap: anywhere; }
 .mbest-option-text { white-space: pre-line; }
+.mbest-option-text .mbest-excerpt { width: clamp(100px, 26vw, 190px); margin: 5px 0 0; }
 .mbest-question button, .mbest-question-controls select { min-height: 44px; }
 .mbest-question button:disabled { opacity: .55; cursor: default; }
 .mbest-question-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
