@@ -319,7 +319,10 @@ test('Mbest science shows filled concept pages and grades both papers with their
   const find = predicate => [...content.walk()].find(predicate);
   find(node => node.tag === 'button' && node.textContent === '과학').events.click();
   assert.ok(find(node => node.tag === 'u' && node.textContent === '반비례'));
+  assert.ok(find(node => node.tag === 'button' && node.textContent === '크게 보기'));
+  assert.equal(find(node => node.tag === 'summary' && node.textContent.includes('원문 보기')), undefined);
   find(node => node.textContent === '학습지 문제').events.click();
+  assert.equal(find(node => node.tag === 'summary' && node.textContent.includes('원문 보기')), undefined);
   const first = find(node => node.tag === 'form');
   first.selection = '5';
   first.events.submit({ preventDefault() {} });

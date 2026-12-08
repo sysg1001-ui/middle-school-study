@@ -486,24 +486,6 @@ function mbestPageUrl(unit, page) {
   return `${content.dataset.assetPath ?? ''}mbest/${unit.id}-${page}.webp`;
 }
 
-function mbestSheet(unit, page) {
-  const path = mbestPageUrl(unit, page);
-  const image = element('img');
-  image.src = path;
-  image.alt = `${unit.title} 학습지 PDF ${page}쪽`;
-  image.loading = 'lazy';
-  const [pageWidth, pageHeight] = unit.pageSize ?? [1365, 1930];
-  image.width = pageWidth;
-  image.height = pageHeight;
-  const link = element('a', '', 'mbest-sheet');
-  link.href = path;
-  link.target = '_blank';
-  link.rel = 'noopener';
-  link.setAttribute('aria-label', `${image.alt} 원문 크게 보기 (새 탭)`);
-  link.append(image, element('span', '원문 크게 보기'));
-  return link;
-}
-
 function mbestExcerpt(unit, { page, rect, text, fills }, allowZoom = true) {
   const [left, top, right, bottom] = rect;
   const [pageWidth, pageHeight] = unit.pageSize ?? [1365, 1930];
@@ -626,9 +608,6 @@ function showMbestNotes(unit, data, panel) {
     }
     article.append(section);
   }
-  const original = element('details', '', 'mbest-originals');
-  original.append(element('summary', '요약정리 PDF 원문 보기'), ...unit.summaryPages.map(page => mbestSheet(unit, page)));
-  article.append(original);
   panel.append(article);
 }
 
@@ -775,9 +754,6 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
     navigation.append(button);
   }
   page.append(navigation);
-  const original = element('details', '', 'mbest-originals');
-  original.append(element('summary', '이 문제의 PDF 원문 보기'), mbestSheet(unit, question.page));
-  page.append(original);
   panel.append(page);
   if (focus) heading.focus();
 }
@@ -847,12 +823,6 @@ function showMbest() {
       mbestPositions.set(unit.id, number);
       renderUnit(true);
     }, focus);
-    const pages = unit.answerPages ?? (unit.answerPage ? [unit.answerPage] : []);
-    if (pages.length) {
-      const key = element('details', '', 'card mbest-originals');
-      key.append(element('summary', '전체 정답지 원문 보기'), ...pages.map(page => mbestSheet(unit, page)));
-      panel.append(key);
-    }
   }
 
   picker.addEventListener('change', () => {
