@@ -209,6 +209,7 @@ function showNoteSection(chapter, heading, entries) {
 }
 
 function showNotes(data) {
+  if (data.memoryDecks) showHanmunMemory(data.memoryDecks);
   const { intro, units, sources } = data.notes;
   const order = units.some(unit => unit.start) ? '쉬운 설명 → 핵심 개념 → 예시 → 스스로 확인'
     : units.some(unit => unit.readings) ? '지문에서 근거 찾기 → 요약정리 → 문제 풀기'
@@ -251,6 +252,104 @@ function showNotes(data) {
     content.append(references);
   }
   if (data.questions.length) addStudyLink(`${subject} 문제 ${data.practiceBank ? practiceSize : data.questions.length}개 풀기`, '#practice');
+}
+
+function showHanmunMemory(decks) {
+  const panel = element('details', '', 'card hanmun-memory');
+  const label = element('label', '암기 범위');
+  const picker = element('select');
+  decks.forEach((deck, index) => picker.add(new Option(deck.label, index)));
+  picker.value = '0';
+  label.append(picker);
+  const exercise = element('div', '', 'hanmun-memory-exercise');
+  panel.append(
+    element('summary', '한자 객관식 암기'),
+    element('p', '한글 보기를 터치하면 고른 한자와 정답이 나와요.'),
+    label,
+    exercise
+  );
+  content.append(panel);
+
+  let round;
+  let missed;
+  let index;
+  function startRound(questions, focus = false) {
+    round = questions;
+    missed = [];
+    index = 0;
+    showPrompt(focus);
+  }
+  function startDeck() {
+    const { groups } = decks[Number(picker.value)];
+    startRound(groups.flatMap(({ items }) => items.map(answer => ({ answer, items }))));
+  }
+  function showPrompt(focus) {
+    const progressLabel = element('p', `${index + 1} / ${round.length}`, 'tag');
+    const { answer, items } = round[index];
+    const prompt = element('h4', answer.prompt);
+    prompt.tabIndex = -1;
+    const options = element('div', '', 'hanmun-memory-options');
+    const feedback = element('p', '', 'hanmun-memory-feedback');
+    feedback.setAttribute('role', 'status');
+    const next = element('button', index + 1 === round.length ? '결과 보기' : '다음 문제', 'primary');
+    next.type = 'button';
+    next.hidden = true;
+    next.addEventListener('click', () => {
+      index += 1;
+      if (index < round.length) showPrompt(true);
+      else showResult();
+    });
+
+    const candidates = items.filter(item => item.reading !== answer.reading);
+    const choices = [answer];
+    while (choices.length < 4 && candidates.length) {
+      const candidateIndex = Math.floor(Math.random() * candidates.length);
+      const [candidate] = candidates.splice(candidateIndex, 1);
+      if (!choices.some(item => item.reading === candidate.reading)) choices.push(candidate);
+    }
+    choices.shift();
+    choices.splice(Math.floor(Math.random() * (choices.length + 1)), 0, answer);
+    const buttons = choices.map(choice => {
+      const button = element('button', choice.reading);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        if (!next.hidden) return;
+        const correct = choice === answer;
+        if (!correct) missed.push(round[index]);
+        const reveal = `${answer.hanja} (${answer.gloss ?? answer.reading})`;
+        feedback.textContent = correct ? `정답이에요. ${reveal}`
+          : `고른 답 ${choice.hanja} (${choice.gloss ?? choice.reading}) · 정답 ${reveal}`;
+        buttons.forEach(option => option.setAttribute('aria-disabled', 'true'));
+        button.setAttribute('data-chosen', correct ? 'correct' : 'wrong');
+        next.hidden = false;
+      });
+      return button;
+    });
+    options.append(...buttons);
+    exercise.replaceChildren(progressLabel, prompt, options, feedback, next);
+    if (focus) prompt.focus();
+  }
+  function showResult() {
+    const heading = element('h4', `${round.length}문제 중 ${round.length - missed.length}문제 맞혔어요.`);
+    heading.tabIndex = -1;
+    const restart = element('button', '처음부터 다시');
+    restart.type = 'button';
+    restart.addEventListener('click', () => {
+      startDeck();
+      exercise.children[1].focus();
+    });
+    exercise.replaceChildren(heading);
+    if (missed.length) {
+      const retry = element('button', '틀린 문제 다시 풀기', 'primary');
+      retry.type = 'button';
+      retry.addEventListener('click', () => startRound(missed, true));
+      exercise.append(retry);
+    }
+    exercise.append(restart);
+    heading.focus();
+  }
+  picker.addEventListener('change', startDeck);
+  startDeck();
 }
 
 function showQuestions(questions) {
@@ -388,6 +487,7 @@ function renderContent() {
   const questions = view === 'review' ? wrongQuestions(subject)
     : view === 'practice' ? practiceQuestions(data) : [];
   if ((view === 'practice' || view === 'review') && questions.length) {
+    if (view === 'practice' && data.memoryDecks) showHanmunMemory(data.memoryDecks);
     if (view === 'practice' && data.practiceIntro) {
       content.append(element('p', data.practiceIntro, 'study-intro'));
     }

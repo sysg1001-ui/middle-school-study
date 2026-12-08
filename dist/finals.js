@@ -532,6 +532,7 @@ const finalExam = {
         units: finalHanmunUnits,
         sources: [['박영사 한문(최상근) 교과서 미리보기', finalHanmunSource]]
       },
+      memoryDecks: hanmunMemoryDecks,
       questions: finalHanmunBank,
       practiceBank: finalHanmunBank
     },

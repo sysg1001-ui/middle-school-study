@@ -4,7 +4,7 @@ import { createContext, runInContext } from 'node:vm';
 import test from 'node:test';
 
 const scripts = await Promise.all(
-  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'finals', 'materials', 'app'].map((name) =>
+  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'app'].map((name) =>
     readFile(new URL(`../dist/${name}.js`, import.meta.url), 'utf8')
   )
 );
@@ -136,6 +136,41 @@ function openPage(session, local, options = {}) {
 function membership(questions) {
   return questions.map(prompt => prompt.replace(/^\d+\. /, '')).sort();
 }
+
+test('Hanmun memorization covers the full decks, reveals Hanja only after choosing, and retries misses', () => {
+  const page = openPage(new Map(), new Map());
+  const decks = runInContext('hanmunMemoryDecks', page.context);
+  assert.deepEqual(Array.from(decks[0].groups, group => group.items.length), [10, 12, 60]);
+  assert.equal(new Set(decks[0].groups[2].items.map(item => item.hanja)).size, 60);
+  assert.equal(new Set(decks[1].groups[0].items.map(item => item.hanja)).size, 24);
+  for (const { groups: [phrases, characters] } of decks.slice(2)) {
+    const available = new Set(characters.items.map(item => item.hanja));
+    assert.equal(available.size, characters.items.length);
+    assert.ok(phrases.items.every(item => [...item.hanja.replaceAll(' ', '')].every(hanja => available.has(hanja))));
+  }
+  const notes = page.notes('한문');
+  const picker = [...notes.walk()].find(node => node.tag === 'select');
+  const exercise = [...notes.walk()].find(node => node.className === 'hanmun-memory-exercise');
+  picker.value = '1';
+  picker.events.change();
+  for (const [index, answer] of decks[1].groups[0].items.entries()) {
+    const [progress, , options, feedback, next] = exercise.children;
+    assert.equal(progress.textContent, `${index + 1} / 24`);
+    assert.ok(next.hidden);
+    assert.equal(new Set(options.children.map(choice => choice.textContent)).size, 4);
+    assert.ok(options.children.every(choice => !/\p{Script=Han}/u.test(choice.textContent)));
+    assert.ok(!feedback.textContent);
+    const choice = options.children.find(option => (option.textContent === answer.reading) === (index > 0));
+    choice.events.click();
+    assert.ok(feedback.textContent.includes(answer.hanja));
+    assert.equal(next.hidden, false);
+    next.events.click();
+  }
+  assert.match(exercise.children[0].textContent, /24문제 중 23문제/);
+  exercise.children[1].events.click();
+  assert.equal(exercise.children[0].textContent, '1 / 1');
+  assert.equal(exercise.children[1].textContent, decks[1].groups[0].items[0].prompt);
+});
 
 test('Hanmun question and choice readings appear only after grading', () => {
   const page = openPage(new Map(), new Map());
