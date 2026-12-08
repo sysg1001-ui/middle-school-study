@@ -152,6 +152,7 @@ h2 { font-size: 26px; letter-spacing: -.05em; margin: 0 0 15px; }
 .hanmun-memory > p { margin-top: 8px; }
 .hanmun-memory label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-block: 12px; }
 .hanmun-memory select { max-width: 100%; }
+.hanmun-memory .hanmun-memory-prompt { font-family: var(--reading-font); font-size: clamp(1.75rem, 5vw, 2.75rem); letter-spacing: normal; }
 .hanmun-memory-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 8px; }
 .hanmun-memory button { min-height: 44px; }
 .hanmun-memory button[data-chosen=correct] { border-color: #2b6843; background: #eef8ee; }

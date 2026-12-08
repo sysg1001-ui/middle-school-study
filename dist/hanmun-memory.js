@@ -2,13 +2,14 @@ const hanmunStems = [...'甲乙丙丁戊己庚辛壬癸'];
 const hanmunBranches = [...'子丑寅卯辰巳午未申酉戌亥'];
 const hanmunStemReadings = [...'갑을병정무기경신임계'];
 const hanmunBranchReadings = [...'자축인묘진사오미신유술해'];
+const hanmunBranchAnimals = '쥐 소 호랑이 토끼 용 뱀 말 양 원숭이 닭 개 돼지'.split(' ');
 
-function hanmunOrderDeck(name, characters, readings) {
+function hanmunOrderDeck(name, characters, readings, meanings) {
   return {
     items: characters.map((hanja, index) => ({
       hanja,
-      reading: readings[index],
-      prompt: `${name} 순서에서 ${index + 1}번째는?`
+      choice: `${meanings ? meanings[index] : `${name} ${index + 1}번째`} ${readings[index]}`,
+      note: meanings && `${name} ${index + 1}번째`
     }))
   };
 }
@@ -29,22 +30,16 @@ const hanmunSeasons = [
 const hanmunSeasonTerms = hanmunSeasons.flatMap(([season, characters, readings]) =>
   characters.split(' ').map((hanja, index) => ({
     hanja,
-    reading: readings.split(' ')[index],
-    prompt: `${season}의 ${index + 1}번째 절기는?`
+    choice: `${readings.split(' ')[index]} · ${season} ${index + 1}번째 절기`
   }))
 );
 
 function hanmunPhraseDeck(phrases, characters) {
   return [
+    { items: characters.split('|').map(term => ({ hanja: term[0], choice: term.slice(2) })) },
     { items: phrases.map(([hanja, reading, meaning]) => ({
-      hanja, reading, prompt: `이 뜻에 맞는 구절을 고르세요. ${meaning}`
-    })) },
-    { items: characters.split('|').map((term) => {
-      const hanja = term[0];
-      const gloss = term.slice(1).trim();
-      const reading = gloss.at(-1);
-      return { hanja, reading, gloss, prompt: `‘${gloss.slice(0, -2)}’에 해당하는 한자의 음은?` };
-    }) }
+      hanja, choice: `${reading} · ${meaning}`
+    })) }
   ];
 }
 
@@ -53,11 +48,11 @@ const hanmunMemoryDecks = [
     label: '11과 · 천간·지지와 육십갑자',
     groups: [
       hanmunOrderDeck('천간', hanmunStems, hanmunStemReadings),
-      hanmunOrderDeck('지지', hanmunBranches, hanmunBranchReadings),
+      hanmunOrderDeck('지지', hanmunBranches, hanmunBranchReadings, hanmunBranchAnimals),
       { items: hanmunCycle.map((hanja, index) => ({
         hanja,
-        reading: hanmunCycleReadings[index],
-        prompt: `${hanmunCycleReadings.at(index - 1)} 다음에 오는 간지는?`
+        choice: hanmunCycleReadings[index],
+        note: `육십갑자 ${index + 1}번째`
       })) }
     ]
   },

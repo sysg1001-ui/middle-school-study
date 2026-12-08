@@ -264,7 +264,7 @@ function showHanmunMemory(decks) {
   const exercise = element('div', '', 'hanmun-memory-exercise');
   panel.append(
     element('summary', '한자 객관식 암기'),
-    element('p', '한글 보기를 터치하면 고른 한자와 정답이 나와요.'),
+    element('p', '한자를 보고 알맞은 뜻과 음을 고르세요.'),
     label,
     exercise
   );
@@ -286,7 +286,7 @@ function showHanmunMemory(decks) {
   function showPrompt(focus) {
     const progressLabel = element('p', `${index + 1} / ${round.length}`, 'tag');
     const { answer, items } = round[index];
-    const prompt = element('h4', answer.prompt);
+    const prompt = element('h4', answer.hanja, 'hanmun-memory-prompt');
     prompt.tabIndex = -1;
     const options = element('div', '', 'hanmun-memory-options');
     const feedback = element('p', '', 'hanmun-memory-feedback');
@@ -300,25 +300,23 @@ function showHanmunMemory(decks) {
       else showResult();
     });
 
-    const candidates = items.filter(item => item.reading !== answer.reading);
-    const choices = [answer];
-    while (choices.length < 4 && candidates.length) {
+    const candidates = [...new Set(items.map(item => item.choice))].filter(choice => choice !== answer.choice);
+    const choices = [];
+    while (choices.length < 3 && candidates.length) {
       const candidateIndex = Math.floor(Math.random() * candidates.length);
       const [candidate] = candidates.splice(candidateIndex, 1);
-      if (!choices.some(item => item.reading === candidate.reading)) choices.push(candidate);
+      choices.push(candidate);
     }
-    choices.shift();
-    choices.splice(Math.floor(Math.random() * (choices.length + 1)), 0, answer);
+    choices.splice(Math.floor(Math.random() * (choices.length + 1)), 0, answer.choice);
     const buttons = choices.map(choice => {
-      const button = element('button', choice.reading);
+      const button = element('button', choice);
       button.type = 'button';
       button.addEventListener('click', () => {
         if (!next.hidden) return;
-        const correct = choice === answer;
+        const correct = choice === answer.choice;
         if (!correct) missed.push(round[index]);
-        const reveal = `${answer.hanja} (${answer.gloss ?? answer.reading})`;
-        feedback.textContent = correct ? `정답이에요. ${reveal}`
-          : `고른 답 ${choice.hanja} (${choice.gloss ?? choice.reading}) · 정답 ${reveal}`;
+        const reveal = answer.note ? `${answer.choice} (${answer.note})` : answer.choice;
+        feedback.textContent = correct ? `정답이에요. ${reveal}` : `정답은 ${reveal}이에요.`;
         buttons.forEach(option => option.setAttribute('aria-disabled', 'true'));
         button.setAttribute('data-chosen', correct ? 'correct' : 'wrong');
         next.hidden = false;

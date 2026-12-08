@@ -137,13 +137,13 @@ function membership(questions) {
   return questions.map(prompt => prompt.replace(/^\d+\. /, '')).sort();
 }
 
-test('Hanmun memorization covers the full decks, reveals Hanja only after choosing, and retries misses', () => {
+test('Hanmun memorization shows Hanja with Korean meaning and reading choices, and retries misses', () => {
   const page = openPage(new Map(), new Map());
   const decks = runInContext('hanmunMemoryDecks', page.context);
   assert.deepEqual(Array.from(decks[0].groups, group => group.items.length), [10, 12, 60]);
   assert.equal(new Set(decks[0].groups[2].items.map(item => item.hanja)).size, 60);
   assert.equal(new Set(decks[1].groups[0].items.map(item => item.hanja)).size, 24);
-  for (const { groups: [phrases, characters] } of decks.slice(2)) {
+  for (const { groups: [characters, phrases] } of decks.slice(2)) {
     const available = new Set(characters.items.map(item => item.hanja));
     assert.equal(available.size, characters.items.length);
     assert.ok(phrases.items.every(item => [...item.hanja.replaceAll(' ', '')].every(hanja => available.has(hanja))));
@@ -154,22 +154,30 @@ test('Hanmun memorization covers the full decks, reveals Hanja only after choosi
   picker.value = '1';
   picker.events.change();
   for (const [index, answer] of decks[1].groups[0].items.entries()) {
-    const [progress, , options, feedback, next] = exercise.children;
+    const [progress, prompt, options, feedback, next] = exercise.children;
     assert.equal(progress.textContent, `${index + 1} / 24`);
+    assert.equal(prompt.textContent, answer.hanja);
     assert.ok(next.hidden);
     assert.equal(new Set(options.children.map(choice => choice.textContent)).size, 4);
     assert.ok(options.children.every(choice => !/\p{Script=Han}/u.test(choice.textContent)));
     assert.ok(!feedback.textContent);
-    const choice = options.children.find(option => (option.textContent === answer.reading) === (index > 0));
+    const choice = options.children.find(option => (option.textContent === answer.choice) === (index > 0));
     choice.events.click();
-    assert.ok(feedback.textContent.includes(answer.hanja));
+    assert.ok(feedback.textContent.includes(answer.choice));
     assert.equal(next.hidden, false);
     next.events.click();
   }
   assert.match(exercise.children[0].textContent, /24문제 중 23문제/);
   exercise.children[1].events.click();
   assert.equal(exercise.children[0].textContent, '1 / 1');
-  assert.equal(exercise.children[1].textContent, decks[1].groups[0].items[0].prompt);
+  assert.equal(exercise.children[1].textContent, '立春');
+  picker.value = '3';
+  picker.events.change();
+  assert.equal(exercise.children[1].textContent, '有');
+  exercise.children[2].children.find(choice => choice.textContent === '있을 유').events.click();
+  exercise.children[4].events.click();
+  assert.equal(exercise.children[1].textContent, '志');
+  assert.ok(exercise.children[2].children.some(choice => choice.textContent === '뜻 지'));
 });
 
 test('Hanmun question and choice readings appear only after grading', () => {
