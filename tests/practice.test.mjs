@@ -166,7 +166,15 @@ test('Mbest fills the worksheet notes and grades one original question on submit
   const content = context.document.querySelector('#content');
   const find = (predicate) => [...content.walk()].find(predicate);
   assert.ok(find(node => node.textContent === '공통된 성질에 따라 묶은 단어의 갈래'));
-  assert.ok(find(node => node.textContent === '1)용언'));
+  const unitPicker = find(node => node.tag === 'select');
+  for (const [index, unit] of units.entries()) {
+    unitPicker.value = String(index);
+    unitPicker.events.change();
+    const answers = [...content.walk()].filter(node => node.tag === 'u').map(node => node.textContent).sort();
+    assert.deepEqual(answers, [...originals[unit.id].filledAnswers].sort());
+  }
+  unitPicker.value = '0';
+  unitPicker.events.change();
   find(node => node.textContent === '학습지 문제').events.click();
   assert.equal([...content.walk()].filter(node => node.className === 'mbest-response').length, 1);
   const feedback = () => find(node => node.className === 'feedback');

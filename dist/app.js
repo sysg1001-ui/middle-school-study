@@ -507,7 +507,22 @@ function mbestExcerpt(unit, { page, rect, text }) {
   return frame;
 }
 
-function mbestTable(rows) {
+function mbestAnswerText(tag, text, filledAnswers, className) {
+  const node = element(tag, '', className);
+  let cursor = 0;
+  for (const match of text.matchAll(/(\d+)\)/g)) {
+    const answer = filledAnswers[Number(match[1]) - 1];
+    const start = match.index + match[0].length;
+    if (!answer || !text.startsWith(answer, start)) continue;
+    node.append(document.createTextNode(text.slice(cursor, start)), element('u', answer));
+    cursor = start + answer.length;
+  }
+  if (cursor) node.append(document.createTextNode(text.slice(cursor)));
+  else node.textContent = text;
+  return node;
+}
+
+function mbestTable(rows, filledAnswers) {
   const container = element('div', '', 'mbest-table');
   const table = element('table');
   const body = element('tbody');
@@ -515,14 +530,14 @@ function mbestTable(rows) {
   for (const row of rows) {
     const tr = element('tr');
     if (!hasSpans && row.length > 1 && row[0] && row.slice(1).every(cell => !cell)) {
-      const header = element('th', row[0]);
+      const header = mbestAnswerText('th', row[0], filledAnswers);
       header.colSpan = row.length;
       tr.append(header);
     } else {
       for (const [index, value] of row.entries()) {
         const entry = typeof value === 'string' ? { text: value } : value;
         const rowHeader = entry.rowSpan || (!hasSpans && index === 0);
-        const cell = element(entry.header || rowHeader ? 'th' : 'td', entry.text);
+        const cell = mbestAnswerText(entry.header || rowHeader ? 'th' : 'td', entry.text, filledAnswers);
         if (entry.header || rowHeader) cell.scope = entry.header ? 'col' : 'row';
         if (entry.rowSpan) cell.rowSpan = entry.rowSpan;
         if (entry.colSpan) cell.colSpan = entry.colSpan;
@@ -541,11 +556,11 @@ function showMbestNotes(unit, data, panel) {
   article.className = 'card mbest-summary';
   for (const { heading, blocks } of data.sections) {
     const section = element('section', '', 'mbest-note');
-    section.append(element('h4', heading));
+    section.append(mbestAnswerText('h4', heading, data.filledAnswers));
     for (const block of blocks) {
-      if (block.rows) section.append(mbestTable(block.rows));
-      else if (block.heading) section.append(element('h5', block.heading));
-      else section.append(element('p', block.text, 'mbest-verbatim'));
+      if (block.rows) section.append(mbestTable(block.rows, data.filledAnswers));
+      else if (block.heading) section.append(mbestAnswerText('h5', block.heading, data.filledAnswers));
+      else section.append(mbestAnswerText('p', block.text, data.filledAnswers, 'mbest-verbatim'));
     }
     article.append(section);
   }
