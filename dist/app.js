@@ -504,7 +504,7 @@ function mbestSheet(unit, page) {
   return link;
 }
 
-function mbestExcerpt(unit, { page, rect, text, fills }) {
+function mbestExcerpt(unit, { page, rect, text, fills }, allowZoom = true) {
   const [left, top, right, bottom] = rect;
   const [pageWidth, pageHeight] = unit.pageSize ?? [1365, 1930];
   const width = right - left;
@@ -522,7 +522,34 @@ function mbestExcerpt(unit, { page, rect, text, fills }) {
     answer.setAttribute('style', `left:${fill.x}%; top:${fill.y}%; width:${fill.width}%; height:${fill.height}%; font-size:${fill.size}cqw; background:${fill.background}`);
     frame.append(answer);
   }
-  return frame;
+  if (!allowZoom) return frame;
+
+  const figure = element('div', '', 'mbest-figure');
+  const zoom = element('button', '크게 보기', 'mbest-zoom-button');
+  zoom.type = 'button';
+  zoom.setAttribute('aria-haspopup', 'dialog');
+  zoom.addEventListener('click', () => {
+    const dialog = element('dialog', '', 'mbest-zoom');
+    dialog.setAttribute('aria-label', '학습 자료 크게 보기');
+    const toolbar = element('div', '', 'mbest-zoom-toolbar');
+    const close = element('button', '닫기');
+    close.type = 'button';
+    close.setAttribute('autofocus', '');
+    close.addEventListener('click', () => dialog.close());
+    toolbar.append(element('span', '좌우로 밀어서 읽으세요.'), close);
+    const scroll = element('div', '', 'mbest-zoom-scroll');
+    scroll.tabIndex = 0;
+    scroll.append(frame.cloneNode(true));
+    dialog.append(toolbar, scroll);
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      zoom.focus({ preventScroll: true });
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  figure.append(frame, zoom);
+  return figure;
 }
 
 function mbestAnswerText(tag, text, data, className) {
@@ -642,7 +669,7 @@ function showMbestAnswer(page, unit, question, number) {
       input.checked = saved?.selected.includes(input.value) ?? false;
       const optionText = element('span', '', 'mbest-option-text');
       optionText.append(...mbestTextNodes(option.text, option.underlines));
-      if (option.original) optionText.append(mbestExcerpt(unit, option.original));
+      if (option.original) optionText.append(mbestExcerpt(unit, option.original, false));
       label.append(input, optionText);
       fieldset.append(label);
     }
@@ -763,7 +790,7 @@ function showMbest() {
     korean: { name: '국어', units: mbestKorean, originals: mbestOriginals },
     science: { name: '과학', units: mbestScience, originals: mbestScienceOriginals }
   };
-  const subjectPicker = element('div', '', 'subjects');
+  const subjectPicker = element('div', '', 'subjects mbest-subjects');
   subjectPicker.setAttribute('role', 'group');
   subjectPicker.setAttribute('aria-label', '엠베스트 과목');
   const subjectButtons = Object.entries(subjects).map(([key, { name }]) => {
