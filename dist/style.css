@@ -37,6 +37,22 @@
 body { margin: 0; padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 [hidden] { display: none !important; }
 .wrap { width: min(1000px, calc(100% - 40px)); margin-inline: auto; }
+.access-screen { padding-block: clamp(40px, 12vh, 110px) 30px; }
+.access-card { max-width: 380px; margin-inline: auto; padding: clamp(20px, 5vw, 32px); }
+.access-card h1 { margin-bottom: 24px; font-size: clamp(27px, 7vw, 36px); }
+.access-form { display: grid; gap: 10px; }
+.access-form label { font-weight: 700; }
+.access-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+}
+.access-form button { min-height: 44px; }
+.access-form p { min-height: 1.5em; color: var(--accent); }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 3px solid #bc4a82; outline-offset: 4px; }
 .skip { position: absolute; top: 8px; left: 8px; transform: translateY(-150%); background: white; padding: 10px; z-index: 2; }

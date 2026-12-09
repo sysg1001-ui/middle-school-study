@@ -12,6 +12,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="{{ASSET_PATH}}study-icon-180.png">
   <link rel="preload" href="{{ASSET_PATH}}Jua-StudyTitle.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ASSET_PATH}}style.css">
+  <style>body[data-study-locked] > :not(#study-access) { display: none !important; }</style>
+  <script src="{{ASSET_PATH}}access.js" defer></script>
   <script src="{{ASSET_PATH}}midterm.js" defer></script>
   <script src="{{ASSET_PATH}}study-notes.js" defer></script>
   <script src="{{ASSET_PATH}}practice-sets.js" defer></script>
@@ -27,7 +29,20 @@
   <script src="{{ASSET_PATH}}app.js" defer></script>
   <script src="{{ASSET_PATH}}update.js" defer></script>
 </head>
-<body>
+<body data-study-locked>
+  <main id="study-access" class="wrap access-screen" aria-labelledby="access-title">
+    <div class="card access-card">
+      <h1 id="access-title">중학 시험 공부방</h1>
+      <form id="access-form" class="access-form" autocomplete="off" hidden>
+        <label for="access-pin">접속 번호 6자리</label>
+        <input id="access-pin" type="password" inputmode="numeric" pattern="[0-9]{6}"
+          maxlength="6" required aria-describedby="access-status">
+        <button type="submit" class="primary">공부방 들어가기</button>
+        <p id="access-status" role="status" aria-atomic="true"></p>
+      </form>
+      <noscript>공부방을 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+    </div>
+  </main>
   <a class="skip" href="#main">본문으로 이동</a>
   <header class="masthead">
     <div class="wrap topbar">
@@ -51,7 +66,7 @@
       <button id="study-update-button" type="button" class="primary">새로고침</button>
     </div>
   </aside>
-  <main id="main" class="wrap">
+  <main id="main" class="wrap" tabindex="-1">
     <section class="hero" aria-labelledby="title">
       <div>
         <p class="hero-label">중학교 내신 대비</p>
