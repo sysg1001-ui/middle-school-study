@@ -30,15 +30,22 @@
   <script src="{{ASSET_PATH}}update.js" defer></script>
 </head>
 <body data-study-locked>
-  <main id="study-access" class="wrap access-screen" aria-labelledby="access-title">
-    <div class="card access-card">
+  <main id="study-access" class="access-screen" aria-labelledby="access-title">
+    <div class="access-card">
+      <div class="access-emblem">
+        <img src="{{ASSET_PATH}}study-icon-180.png" width="64" height="64" alt="">
+      </div>
       <h1 id="access-title">중학 시험 공부방</h1>
       <form id="access-form" class="access-form" autocomplete="off" hidden>
-        <label for="access-pin">접속 번호 6자리</label>
-        <input id="access-pin" type="password" inputmode="numeric" pattern="[0-9]{6}"
-          maxlength="6" required aria-describedby="access-status">
-        <button type="submit" class="primary">공부방 들어가기</button>
-        <p id="access-status" role="status" aria-atomic="true"></p>
+        <label for="access-pin">접속 번호 6자리를 입력해 주세요.</label>
+        <div class="access-code">
+          <input id="access-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"
+            aria-describedby="access-status">
+          <div class="access-slots" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <p id="access-status" class="access-status" role="status" aria-atomic="true"></p>
       </form>
       <noscript>공부방을 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
     </div>

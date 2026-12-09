@@ -37,22 +37,81 @@
 body { margin: 0; padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 [hidden] { display: none !important; }
 .wrap { width: min(1000px, calc(100% - 40px)); margin-inline: auto; }
-.access-screen { padding-block: clamp(40px, 12vh, 110px) 30px; }
-.access-card { max-width: 380px; margin-inline: auto; padding: clamp(20px, 5vw, 32px); }
-.access-card h1 { margin-bottom: 24px; font-size: clamp(27px, 7vw, 36px); }
-.access-form { display: grid; gap: 10px; }
-.access-form label { font-weight: 700; }
-.access-form input {
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: inherit;
-  font: inherit;
+.access-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(28px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 17% 12%, #fbe1eb, transparent 54%),
+    radial-gradient(ellipse at 92% 85%, #f2e6fb, transparent 52%),
+    #fffafc;
 }
-.access-form button { min-height: 44px; }
-.access-form p { min-height: 1.5em; color: var(--accent); }
+.access-card {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  overflow: hidden;
+  padding: clamp(30px, 7vw, 44px) clamp(18px, 6vw, 36px) clamp(20px, 5vw, 32px);
+  border: 1px solid #eed8e5;
+  border-radius: 28px;
+  background: #fffdfd;
+  box-shadow: 0 24px 64px rgb(102 46 80 / .11), 0 4px 16px rgb(102 46 80 / .05);
+  text-align: center;
+}
+.access-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, #e3a0bc, #d893bf 55%, #ba9bdc);
+  content: "";
+}
+.access-emblem {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 21px;
+  border: 1px solid #f3e2ec;
+  border-radius: 24px;
+  background: #fff0f6;
+}
+.access-emblem img { display: block; border-radius: 17px; }
+.access-card h1 { font-size: clamp(28px, 7vw, 38px); }
+.access-form { display: grid; gap: 14px; margin-top: 12px; }
+.access-form label { color: var(--muted); font-size: 1rem; line-height: 1.5; }
+.access-code { position: relative; margin-top: 8px; }
+.access-code input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+}
+.access-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(4px, 1.65vw, 9px); }
+.access-slots span {
+  display: grid;
+  place-items: center;
+  min-height: clamp(43px, 12vw, 57px);
+  border: 1px solid #dec7d6;
+  border-radius: 12px;
+  background: #fdf8fb;
+}
+.access-slots .is-filled { border-color: #d49ab9; background: #fcecf5; }
+.access-slots .is-filled::after { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); content: ""; }
+.access-code:focus-within :is(.access-slots span:first-child, .access-slots .is-filled + span):not(.is-filled) {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background: white;
+}
+.access-code input[aria-invalid="true"] + .access-slots span { border-color: #b94b65; background: #fff3f5; }
+.access-status { min-height: 1.5em; margin: 0; color: #9d2d49; font-size: .9375rem; font-weight: 650; line-height: 1.5; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 3px solid #bc4a82; outline-offset: 4px; }
 .skip { position: absolute; top: 8px; left: 8px; transform: translateY(-150%); background: white; padding: 10px; z-index: 2; }
