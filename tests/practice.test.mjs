@@ -433,7 +433,6 @@ test('the final exam scope displays all first-grade subjects and the timetable',
     .map(row => row.children.map(cell => [cell.textContent, ...cell.children.map(child => child.textContent)].join(' ')));
   assert.deepEqual(rows, [
     ['교시', '12월 14일(월)', '12월 15일(화)', '12월 16일(수)'],
-    ['1교시 09:20~10:05', '자기주도학습', '수업', '수업'],
     ['2교시 10:25~11:10', '사회', '수학', '국어'],
     ['3교시 11:30~12:15', '영어', '한문', '과학'],
     ['급식·귀가', '급식 후 귀가', '급식 후 귀가', '급식 없이 3교시 후 귀가']
