@@ -128,27 +128,26 @@ function card(heading) {
   return section;
 }
 
-function showExamSchedule(schedule) {
+function showExamSchedule({ dates, periods }) {
   const section = card('시험 시간표');
   section.className = 'card exam-schedule';
   const table = element('table', '', 'exam-schedule-table');
-  table.setAttribute('aria-label', '시험 날짜와 교시별 과목');
+  table.setAttribute('aria-label', '시험 날짜와 교시별 일정');
   const head = element('thead');
   const headings = element('tr');
-  for (const label of ['교시', ...schedule.map(([date]) => date)]) {
+  for (const label of ['교시', ...dates]) {
     const cell = element('th', label);
     cell.scope = 'col';
     headings.append(cell);
   }
   head.append(headings);
   const body = element('tbody');
-  const periods = [['2교시', '10:10~10:55'], ['3교시', '11:10~11:55']];
-  for (const [index, [period, time]] of periods.entries()) {
+  for (const [period, time, ...events] of periods) {
     const row = element('tr');
     const heading = element('th', period);
     heading.scope = 'row';
-    heading.append(element('span', time, 'exam-schedule-time'));
-    row.append(heading, ...schedule.map(day => element('td', day[index + 1])));
+    if (time) heading.append(element('span', time, 'exam-schedule-time'));
+    row.append(heading, ...events.map(event => element('td', event)));
     body.append(row);
   }
   table.append(head, body);
