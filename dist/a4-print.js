@@ -1,8 +1,9 @@
-function mbestPrintBlocks(paper) {
+function a4PrintBlocks(paper) {
   const blocks = [];
+  const containers = '.study-notes-content, .study-notes, .card, .note-section, .note-list, .recall, .note-textbook-lesson, .mbest-print-unit, .mbest-note, .mbest-print-shared, .exam-paper-items';
   function collect(container, parents) {
     for (const [index, node] of Array.from(container.children).entries()) {
-      if (node.matches('.mbest-print-unit, .mbest-note, .mbest-print-shared, .exam-paper-items')) {
+      if (node.matches(containers)) {
         collect(node, [...parents, node]);
       } else {
         blocks.push({ node, parents, index });
@@ -15,7 +16,7 @@ function mbestPrintBlocks(paper) {
   let group = [];
   for (const block of blocks) {
     group.push(block);
-    if (block.node.matches('header, h4, h5')) continue;
+    if (block.node.matches('header, h3, h4, h5, summary, .tag')) continue;
     groups.push(group);
     group = [];
   }
@@ -23,7 +24,7 @@ function mbestPrintBlocks(paper) {
   return groups;
 }
 
-function fixMbestPrintColumns(page) {
+function fixA4PrintColumns(page) {
   for (const list of page.querySelectorAll('.exam-paper-items')) {
     const rows = [];
     for (const [index, item] of Array.from(list.children).entries()) {
@@ -42,9 +43,9 @@ function fixMbestPrintColumns(page) {
       column.items.push(item);
     }
 
-    const fixed = element('div', '', 'mbest-a4-list');
+    const fixed = element('div', '', 'a4-print-list');
     for (const row of rows) {
-      const target = row.wide ? fixed : element('div', '', 'mbest-a4-row');
+      const target = row.wide ? fixed : element('div', '', 'a4-print-row');
       for (const { start, items } of row.columns) {
         const column = list.cloneNode(false);
         column.start = start;
@@ -58,14 +59,14 @@ function fixMbestPrintColumns(page) {
   }
 }
 
-function paginateMbestPaper(paper, stage) {
+function paginateA4Paper(paper, stage) {
   const pages = [];
   let current;
   function newPage() {
-    const sheet = element('section', '', 'mbest-a4-sheet');
+    const sheet = element('section', '', 'a4-print-sheet');
     const content = paper.cloneNode(false);
-    content.classList.add('mbest-a4-page');
-    const footer = element('p', '', 'mbest-a4-number');
+    content.classList.add('a4-print-page');
+    const footer = element('p', '', 'a4-print-number');
     sheet.append(content, footer);
     stage.append(sheet);
     const page = { content, footer, parents: new Map(), hasBlocks: false };
@@ -83,16 +84,18 @@ function paginateMbestPaper(paper, stage) {
         let copy = page.parents.get(original);
         if (!copy) {
           copy = original.cloneNode(false);
-          const heading = original.firstElementChild;
           if (original.matches('.exam-paper-items')) {
             const start = original.start + block.index;
             copy.start = start;
             copy.style.counterReset = `exam-question ${start - 1}`;
-          } else if (heading && (heading.matches('.mbest-print-unit-title') || original.matches('.mbest-print-shared')) &&
-            !group.some(part => part.node === heading)) {
-            const caption = heading.cloneNode(true);
-            caption.append(' (계속)');
-            copy.append(caption);
+          } else {
+            const heading = original.matches('.mbest-print-shared') ? original.firstElementChild
+              : Array.from(original.children).find(child => child.matches('.mbest-print-unit-title, h3, summary'));
+            if (heading && !group.some(part => part.node === heading)) {
+              const caption = heading.cloneNode(true);
+              caption.append(' (계속)');
+              copy.append(caption);
+            }
           }
           target.append(copy);
           page.parents.set(original, copy);
@@ -112,7 +115,7 @@ function paginateMbestPaper(paper, stage) {
   }
 
   current = newPage();
-  for (const group of mbestPrintBlocks(paper)) {
+  for (const group of a4PrintBlocks(paper)) {
     const undo = appendGroup(current, group);
     if (current.hasBlocks && current.content.offsetHeight > current.room) {
       undo();
@@ -132,7 +135,7 @@ function paginateMbestPaper(paper, stage) {
   if (!current.hasBlocks && pages.length > 1) pages.pop().remove();
 
   for (const [index, sheet] of pages.entries()) {
-    fixMbestPrintColumns(sheet);
+    fixA4PrintColumns(sheet);
     sheet.lastElementChild.textContent = `${index + 1} / ${pages.length}`;
   }
   return pages;

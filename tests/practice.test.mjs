@@ -4,7 +4,7 @@ import { createContext, runInContext } from 'node:vm';
 import test from 'node:test';
 
 const scripts = await Promise.all(
-  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'mbest-social', 'mbest-english', 'mbest-science', 'mbest-print', 'app'].map((name) =>
+  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'mbest-social', 'mbest-english', 'mbest-science', 'a4-print', 'app'].map((name) =>
     readFile(new URL(`../dist/${name}.js`, import.meta.url), 'utf8')
   )
 );
@@ -48,7 +48,7 @@ class Element {
   get lastElementChild() { return this.children.at(-1) ?? null; }
   get clientHeight() { return this.printPageHeight; }
   get offsetHeight() {
-    if (this.matches('.mbest-a4-page')) {
+    if (this.matches('.a4-print-page')) {
       return [...this.walk()].reduce((total, child) => total + Number(child.dataset.testHeight ?? 0), 0);
     }
     return 0;
@@ -153,9 +153,9 @@ function openPage(session, local, options = {}) {
       form.events.submit({ preventDefault() {} });
     },
     next() { content.querySelector('.practice-controls button').events.click(); },
-    print() {
+    async print() {
       const button = [...content.walk()].find(node => node.textContent === '시험지 출력');
-      button.events.click();
+      await button.events.click();
       return document.querySelector('#exam-print-output');
     },
     notes(subject) {
@@ -496,7 +496,7 @@ test('Mbest prints all units or one unit as separate notes, worksheets, and answ
   }
 });
 
-test('Mbest A4 pages keep questions whole and continue list numbering across sheets', () => {
+test('A4 pages keep questions whole and continue list numbering across sheets', () => {
   const { context } = openPage(new Map(), new Map(), { printPageHeight: 110 });
   const { document } = context;
   const paper = document.createElement('article');
@@ -519,7 +519,7 @@ test('Mbest A4 pages keep questions whole and continue list numbering across she
   }
   chapter.append(heading, list);
   paper.append(chapter);
-  const paginate = runInContext('paginateMbestPaper', context);
+  const paginate = runInContext('paginateA4Paper', context);
   const pages = Array.from(paginate(paper, stage));
   assert.deepEqual(pages.map(page => page.lastElementChild.textContent), ['1 / 3', '2 / 3', '3 / 3']);
   assert.deepEqual(pages.map(page => [...page.walk()].find(node => node.className === 'exam-paper-items').start), [7, 9, 11]);
@@ -632,7 +632,7 @@ test('the final exam scope displays all first-grade subjects and the timetable',
   assert(!page.scope('수학').some(node => node.tag === 'table'));
 });
 
-test('all final exam subjects provide annotated notes, disjoint practice sets, printing, and review', () => {
+test('all final exam subjects provide annotated notes, disjoint practice sets, printing, and review', async () => {
   const page = openPage(new Map(), new Map());
   const subjects = runInContext('finalExam.subjects', page.context);
   assert.equal(runInContext('exam.id', page.context), 'grade1-semester2-final');
@@ -651,7 +651,8 @@ test('all final exam subjects provide annotated notes, disjoint practice sets, p
     assert.equal(current.length, 16);
     page.next();
     assert(page.signatures().every(question => !current.includes(question)));
-    const paper = page.print();
+    const paper = await page.print();
+    assert.ok(paper.firstElementChild.matches('.a4-print-sheet'));
     assert.equal([...paper.walk()].filter(node => node.className === 'exam-paper-prompt').length, 16);
     const wrongAnswer = runInContext('(practiceQuestions(exam.subjects[subject])[0].answer + 1) % 4', page.context);
     page.selectAnswer(wrongAnswer);
@@ -660,9 +661,10 @@ test('all final exam subjects provide annotated notes, disjoint practice sets, p
     assert.equal(page.questions().length, 1);
     const rendered = [...page.notes(subject).walk()];
     assert.equal(rendered.filter(node => node.className === 'reading-evidence').length, evidenceCount);
-    rendered.find(node => node.textContent === 'A4 요약정리 출력').events.click();
+    await rendered.find(node => node.textContent === 'A4 요약정리 출력').events.click();
     const { document } = page.context;
     const output = [...document.querySelector('#exam-print-output').walk()];
+    assert.ok(output.some(node => node.className === 'a4-print-sheet'));
     assert.equal(document.querySelector('#exam-print-title').textContent, '요약정리 미리보기');
     assert(output.some(node => node.tag === 'h3' && node.textContent === `${subject} 요약정리`));
     assert.equal(output.filter(node => node.className === 'reading-evidence').length, evidenceCount);
@@ -728,16 +730,18 @@ test('printing waits for the font and skips a replaced preview', async () => {
   let printCount = 0;
   window.print = () => { printCount++; };
   const confirm = document.querySelector('#exam-print-confirm');
+  await page.print();
   let finishLoading;
   document.fonts = { ready: new Promise(resolve => { finishLoading = resolve; }) };
 
-  page.print();
   const pendingPrint = confirm.events.click();
   assert.equal(printCount, 0);
-  page.print();
+  const replacement = page.print();
+  assert.equal(confirm.disabled, true);
   finishLoading();
-  await pendingPrint;
+  await Promise.all([pendingPrint, replacement]);
   assert.equal(printCount, 0);
+  assert.equal(confirm.disabled, false);
 
   await confirm.events.click();
   assert.equal(printCount, 1);
@@ -746,7 +750,7 @@ test('printing waits for the font and skips a replaced preview', async () => {
 test('printing waits for images and allows a retry after a loading failure', async () => {
   const page = openPage(new Map(), new Map());
   const { document, window } = page.context;
-  page.print();
+  await page.print();
   const output = document.querySelector('#exam-print-output');
   const image = document.createElement('img');
   output.append(image);
@@ -767,10 +771,11 @@ test('printing waits for images and allows a retry after a loading failure', asy
   assert.equal(document.querySelector('#exam-print-status').textContent, '');
 });
 
-test('print uses the full current set and every subject includes notes with underlined evidence', () => {
+test('print uses the full current set and every subject includes notes with underlined evidence', async () => {
   const page = openPage(new Map(), new Map());
   page.chooseExam('grade1-semester2-midterm');
-  const paper = page.print();
+  const paper = await page.print();
+  assert.ok(paper.firstElementChild.matches('.a4-print-sheet'));
   const prompts = [...paper.walk()].filter(node => node.className === 'exam-paper-prompt');
   assert.deepEqual(prompts.map((node, index) => `${index + 1}. ${node.textContent}`), page.questions());
   assert.equal(prompts.length, 16);
