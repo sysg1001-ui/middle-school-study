@@ -207,6 +207,22 @@ function showNoteSection(chapter, heading, entries) {
   chapter.append(section);
 }
 
+function showEnglishTextbookPassages() {
+  const panel = card('교과서 본문');
+  const lessons = element('div', '', 'recall');
+  for (const unit of mbestEnglish) {
+    const data = mbestEnglishOriginals[unit.id];
+    const sections = data.sections.filter(section => section.heading.includes(' · 본문 PART '));
+    if (!sections.length) continue;
+    const lesson = element('details');
+    lesson.append(element('summary', `${unit.title} 본문·해석`));
+    appendMbestNoteSections(lesson, unit, data, sections);
+    lessons.append(lesson);
+  }
+  panel.append(lessons);
+  content.append(panel);
+}
+
 function showNotes(data) {
   if (data.memoryDecks) showHanmunMemory(data.memoryDecks);
   const { intro, units, sources } = data.notes;
@@ -215,6 +231,7 @@ function showNotes(data) {
     : '먼저 외우기 → 안 보고 답해 보기 → 문제 풀기';
   content.append(element('p', order, 'study-order'));
   if (intro) content.append(element('p', intro, 'study-intro'));
+  if (data.notes === finalAdditionalNotes.영어) showEnglishTextbookPassages();
   const stack = element('div', '', 'stack study-notes');
   for (const unit of units) {
     const chapter = card(unit.title);
@@ -593,10 +610,8 @@ function mbestTable(rows, data) {
   return container;
 }
 
-function showMbestNotes(unit, data, panel) {
-  const article = card(unit.title);
-  article.className = 'card mbest-summary';
-  for (const { heading, blocks } of data.sections) {
+function appendMbestNoteSections(container, unit, data, sections = data.sections) {
+  for (const { heading, blocks } of sections) {
     const section = element('section', '', 'mbest-note');
     section.append(mbestAnswerText('h4', heading, data));
     for (const block of blocks) {
@@ -605,8 +620,14 @@ function showMbestNotes(unit, data, panel) {
       else if (block.original) section.append(mbestExcerpt(unit, block.original));
       else section.append(mbestAnswerText('p', block.text, data, 'mbest-verbatim'));
     }
-    article.append(section);
+    container.append(section);
   }
+}
+
+function showMbestNotes(unit, data, panel) {
+  const article = card(unit.title);
+  article.className = 'card mbest-summary';
+  appendMbestNoteSections(article, unit, data);
   panel.append(article);
 }
 
