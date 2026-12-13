@@ -208,7 +208,8 @@ function showNoteSection(chapter, heading, entries) {
 }
 
 function showEnglishTextbookPassages() {
-  const panel = card('교과서 본문');
+  const panel = element('section', '', 'card mbest-summary');
+  panel.append(element('h3', '교과서 본문'));
   const lessons = element('div', '', 'recall');
   for (const unit of mbestEnglish) {
     const data = mbestEnglishOriginals[unit.id];
