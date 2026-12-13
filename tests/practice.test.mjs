@@ -340,6 +340,81 @@ test('Mbest science shows filled concept pages and grades both papers with their
   assert.ok(find(node => node.tag === 'img' && node.alt === '1회 서술형 1번 정답지 답안'));
 });
 
+test('Mbest prints the selected unit and keeps the worksheet separate from the answer key', () => {
+  const { context, window } = openPage(new Map(), new Map());
+  const { document } = context;
+  context.location.hash = '#mbest';
+  window.events.hashchange();
+  const content = document.querySelector('#content');
+  const button = label => [...content.walk()].find(node => node.tag === 'button' && node.textContent === label);
+  const output = document.querySelector('#exam-print-output');
+  const inspect = label => {
+    button(label).events.click();
+    const nodes = [...output.walk()];
+    assert.ok(nodes.every(node => node.tag !== 'form' && node.tag !== 'button'));
+    return nodes;
+  };
+  for (const [subject, collection, materials] of [
+    ['국어', 'mbestKorean', 'mbestOriginals'], ['사회', 'mbestSocial', 'mbestSocialOriginals'],
+    ['영어', 'mbestEnglish', 'mbestEnglishOriginals'], ['과학', 'mbestScience', 'mbestScienceOriginals']
+  ]) {
+    button(subject).events.click();
+    const [units, originals] = runInContext(`[${collection}, ${materials}]`, context);
+    for (const [unitIndex, unit] of units.entries()) {
+      const picker = [...content.walk()].find(node => node.className === 'mbest-unit-picker');
+      picker.value = String(unitIndex);
+      picker.events.change();
+      if (unit.answers?.length) button('요약정리').events.click();
+      const notes = inspect('A4 요약정리 출력');
+      assert.ok(notes.some(node => node.tag === 'p' && node.textContent === `엠베스트 · ${unit.title}`));
+      assert.equal(notes.filter(node => node.className === 'mbest-note').length, originals[unit.id].sections.length);
+      assert.ok(notes.some(node => node.tag === 'u'));
+
+      if (!unit.answers?.length) {
+        assert.equal(button('학습지 문제'), undefined);
+        assert.equal(button('A4 정답·해설 출력'), undefined);
+        continue;
+      }
+      button('학습지 문제').events.click();
+      const questions = originals[unit.id].questions;
+      const worksheet = inspect('A4 학습지 문제 출력');
+      const items = worksheet.filter(node => node.className === 'exam-paper-question');
+      assert.equal(items.length, unit.answers.length);
+      assert.deepEqual(worksheet.filter(node => node.className === 'mbest-print-image-number').map(node => node.textContent),
+        Array.from(unit.answers, (_, index) => index + 1).filter(number => questions[number].stem).map(number => `문항 ${number}`));
+      assert.ok(worksheet.some(node => node.className === 'exam-student'));
+      assert.ok(worksheet.every(node => !node.className?.startsWith('mbest-key-')));
+      assert.equal(worksheet.filter(node => node.className === 'mbest-print-writing').length, unit.answers.filter(answer => !answer).length);
+      assert.equal(worksheet.filter(node => node.className === 'mbest-print-shared').length,
+        unit.answers.filter((_, index) => {
+          const question = questions[index + 1];
+          const previous = questions[index];
+          return question.shared && (question.shared !== previous?.shared || question.section !== previous?.section);
+        }).length);
+      let number = 1;
+      const preview = document.querySelector('#exam-preview-paper');
+      for (const list of [...preview.walk()].filter(node => node.className === 'exam-paper-items')) {
+        assert.equal(list.start, number);
+        number += list.children.length;
+      }
+      assert.equal(number, items.length + 1);
+
+      const key = inspect('A4 정답·해설 출력');
+      assert.ok(key.every(node => node.className !== 'exam-student' && node.className !== 'exam-paper-choices'));
+      const entries = key.filter(node => node.className === 'exam-paper-question');
+      assert.equal(entries.length, items.length);
+      unit.answers.forEach((answer, index) => {
+        const entry = [...entries[index].walk()];
+        const question = questions[index + 1];
+        const expected = answer ? (Array.isArray(answer) ? Array.from(answer) : [answer]).map(value => `정답 ${value}번 `) : ['서술형 답안'];
+        assert.deepEqual(entry.filter(node => node.tag === 'strong').map(node => node.textContent), expected);
+        assert.equal(entry.find(node => node.className === 'mbest-key-explanation')?.textContent,
+          question.explanation ? `해설 · ${question.explanation}` : undefined);
+      });
+    }
+  }
+});
+
 test('Hanmun memorization shows Hanja with Korean meaning and reading choices, and retries misses', () => {
   const page = openPage(new Map(), new Map());
   const decks = runInContext('hanmunMemoryDecks', page.context);
@@ -552,6 +627,30 @@ test('printing waits for the font and skips a replaced preview', async () => {
 
   await confirm.events.click();
   assert.equal(printCount, 1);
+});
+
+test('printing waits for images and allows a retry after a loading failure', async () => {
+  const page = openPage(new Map(), new Map());
+  const { document, window } = page.context;
+  page.print();
+  const output = document.querySelector('#exam-print-output');
+  const image = document.createElement('img');
+  output.append(image);
+  let fail;
+  image.decode = () => new Promise((_, reject) => { fail = reject; });
+  let prints = 0;
+  window.print = () => { prints++; };
+  const confirm = document.querySelector('#exam-print-confirm');
+  const pending = confirm.events.click();
+  assert.equal(prints, 0);
+  fail(new Error('Missing image'));
+  await pending;
+  assert.equal(prints, 0);
+  assert.match(document.querySelector('#exam-print-status').textContent, /다시 열고 인쇄/);
+  image.decode = () => Promise.resolve();
+  await confirm.events.click();
+  assert.equal(prints, 1);
+  assert.equal(document.querySelector('#exam-print-status').textContent, '');
 });
 
 test('print uses the full current set and every subject includes notes with underlined evidence', () => {

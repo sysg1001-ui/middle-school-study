@@ -483,6 +483,7 @@ function showPrintPreview(questions) {
 
 function showPaperPreview(paper, title) {
   document.querySelector('#exam-print-title').textContent = title;
+  document.querySelector('#exam-print-status').textContent = '';
   document.querySelector('#exam-preview-paper').replaceChildren(paper);
   document.querySelector('#exam-print-output').replaceChildren(paper.cloneNode(true));
   document.querySelector('#exam-print-preview').showModal();
@@ -530,8 +531,9 @@ function mbestExcerpt(unit, { page, rect, text, fills }, allowZoom = true) {
   const [left, top, right, bottom] = rect;
   const [pageWidth, pageHeight] = unit.pageSize ?? [1365, 1930];
   const width = right - left;
+  const aspect = pageWidth * width / (pageHeight * (bottom - top));
   const frame = element('div', '', 'mbest-excerpt');
-  frame.setAttribute('style', `aspect-ratio: ${pageWidth * width} / ${pageHeight * (bottom - top)}`);
+  frame.setAttribute('style', `aspect-ratio: ${aspect}; --mbest-excerpt-aspect: ${aspect}`);
   const image = element('img');
   image.alt = text;
   image.src = mbestPageUrl(unit, page);
@@ -634,14 +636,14 @@ function mbestTable(rows, data) {
   return container;
 }
 
-function appendMbestNoteSections(container, unit, data, sections = data.sections) {
+function appendMbestNoteSections(container, unit, data, sections = data.sections, allowZoom = true) {
   for (const { heading, blocks } of sections) {
     const section = element('section', '', 'mbest-note');
     section.append(mbestAnswerText('h4', heading, data));
     for (const block of blocks) {
       if (block.rows) section.append(mbestTable(block.rows, data));
       else if (block.heading) section.append(mbestAnswerText('h5', block.heading, data));
-      else if (block.original) section.append(mbestExcerpt(unit, block.original));
+      else if (block.original) section.append(mbestExcerpt(unit, block.original, allowZoom));
       else section.append(mbestAnswerText('p', block.text, data, 'mbest-verbatim'));
     }
     container.append(section);
@@ -668,6 +670,121 @@ function mbestTextNodes(text, underlines = []) {
   return nodes;
 }
 
+function appendMbestChoice(container, unit, option) {
+  container.append(...mbestTextNodes(option.text, option.underlines));
+  if (option.original) container.append(mbestExcerpt(unit, option.original, false));
+}
+
+function appendMbestQuestionMaterial(container, unit, question, allowZoom = true) {
+  if (question.passage) {
+    const passage = element('section', '', 'mbest-passage');
+    passage.append(element('h4', '지문'), element('p', question.passage, 'mbest-verbatim'));
+    container.append(passage);
+  }
+  if (question.stem) container.append(mbestExcerpt(unit, question.stem, allowZoom));
+  if (question.context) {
+    const excerpts = Array.isArray(question.context) ? question.context : [question.context];
+    container.append(...excerpts.map(part => mbestExcerpt(unit, part, allowZoom)));
+  }
+}
+
+function makeMbestPaper(subjectName, unit, label, className) {
+  const paper = element('article', '', `exam-paper mbest-print-paper ${className}`);
+  const heading = element('header', '', 'exam-paper-header');
+  heading.append(element('p', `엠베스트 · ${unit.title}`), element('h3', `${subjectName} ${label}`));
+  paper.append(heading);
+  return paper;
+}
+
+function showMbestNotesPrintPreview(subjectName, unit, data) {
+  const paper = makeMbestPaper(subjectName, unit, '요약정리', 'study-paper');
+  appendMbestNoteSections(paper, unit, data, data.sections, false);
+  showPaperPreview(paper, '요약정리 미리보기');
+}
+
+function showMbestWorksheetPreview(subjectName, unit, data) {
+  const paper = makeMbestPaper(subjectName, unit, '학습지 시험지', 'mbest-worksheet');
+  paper.firstElementChild.append(element('p', '반 ______　번호 ______　이름 ______________', 'exam-student'));
+  const questions = unit.answers.map((_, index) => data.questions[index + 1]);
+  paper.append(element('p', `총 ${questions.length}문항 · 객관식은 표시하고 서술형은 답을 쓰세요.`, 'exam-instructions'));
+
+  let items;
+  for (const [index, question] of questions.entries()) {
+    const previous = questions[index - 1];
+    const newSection = question.section !== previous?.section;
+    if (newSection) paper.append(element('h4', question.section, 'mbest-print-section'));
+    const newPassage = question.shared && (newSection || question.shared !== previous?.shared);
+    if (newPassage) {
+      let end = index + 1;
+      while (questions[end]?.shared === question.shared && questions[end].section === question.section) end++;
+      const range = end === index + 1 ? `${end}번` : `${index + 1}~${end}번`;
+      const passage = element('section', '', 'mbest-print-shared');
+      passage.append(element('h5', `공통 지문 · ${range}`),
+        ...data.questions[`shared-${question.shared}`].map(part => mbestExcerpt(unit, part, false)));
+      paper.append(passage);
+    }
+    if (!items || newSection || newPassage) {
+      items = element('ol', '', 'exam-paper-items');
+      items.start = index + 1;
+      items.setAttribute('style', `counter-reset: exam-question ${index}`);
+      paper.append(items);
+    }
+
+    const item = element('li', '', 'exam-paper-question');
+    if (question.stem) {
+      item.append(element('p', `문항 ${index + 1}`, 'mbest-print-image-number'));
+    } else {
+      const prompt = element('p', '', 'exam-paper-prompt');
+      prompt.append(...mbestTextNodes(question.prompt, question.underlines));
+      item.append(prompt);
+    }
+    if (question.notice) item.append(element('p', question.notice, 'mbest-print-guidance'));
+    appendMbestQuestionMaterial(item, unit, question, false);
+    if (question.choices?.length) {
+      if (Array.isArray(unit.answers[index])) item.append(element('p', '해당하는 보기를 모두 고르세요.', 'mbest-print-guidance'));
+      const choices = element('ol', '', 'exam-paper-choices');
+      for (const option of question.choices) {
+        const choice = element('li');
+        appendMbestChoice(choice, unit, option);
+        choices.append(choice);
+      }
+      item.append(choices);
+    } else {
+      const space = element('p', '', 'mbest-print-writing');
+      space.setAttribute('aria-label', '서술형 답안 작성란');
+      space.append(element('span'), element('span'));
+      item.append(space);
+    }
+    items.append(item);
+  }
+  showPaperPreview(paper, '학습지 시험지 미리보기');
+}
+
+function showMbestKeyPreview(subjectName, unit, data) {
+  const paper = makeMbestPaper(subjectName, unit, '학습지 정답·해설', 'mbest-print-key');
+  const items = element('ol', '', 'mbest-key-items');
+  for (const [index, answer] of unit.answers.entries()) {
+    const question = data.questions[index + 1];
+    const item = element('li', '', 'exam-paper-question');
+    if (answer) {
+      for (const number of Array.isArray(answer) ? answer : [answer]) {
+        const line = element('div', '', 'mbest-key-choice');
+        line.append(element('strong', `정답 ${number}번 `));
+        appendMbestChoice(line, unit, question.choices[number - 1]);
+        item.append(line);
+      }
+    } else {
+      item.append(element('strong', '서술형 답안'));
+      if (question.modelOriginal) item.append(mbestExcerpt(unit, question.modelOriginal, false));
+      else item.append(element('p', question.model, 'mbest-verbatim'));
+    }
+    if (question.explanation) item.append(element('p', `해설 · ${question.explanation}`, 'mbest-key-explanation'));
+    items.append(item);
+  }
+  paper.append(items);
+  showPaperPreview(paper, '학습지 정답·해설 미리보기');
+}
+
 function showMbestAnswer(page, unit, question, number) {
   const answer = unit.answers[number - 1];
   const key = `${unit.id}:${number}`;
@@ -691,8 +808,7 @@ function showMbestAnswer(page, unit, question, number) {
       input.required = !multiple;
       input.checked = saved?.selected.includes(input.value) ?? false;
       const optionText = element('span', '', 'mbest-option-text');
-      optionText.append(...mbestTextNodes(option.text, option.underlines));
-      if (option.original) optionText.append(mbestExcerpt(unit, option.original, false));
+      appendMbestChoice(optionText, unit, option);
       label.append(input, optionText);
       fieldset.append(label);
     }
@@ -776,16 +892,7 @@ function showMbestQuestion(unit, data, panel, number, selectQuestion, focus) {
     passage.append(element('h4', '지문'), ...data.questions[`shared-${question.shared}`].map(part => mbestExcerpt(unit, part)));
     page.append(passage);
   }
-  if (question.passage) {
-    const passage = element('section', '', 'mbest-passage');
-    passage.append(element('h4', '지문'), element('p', question.passage, 'mbest-verbatim'));
-    page.append(passage);
-  }
-  if (question.stem) page.append(mbestExcerpt(unit, question.stem));
-  if (question.context) {
-    const excerpts = Array.isArray(question.context) ? question.context : [question.context];
-    page.append(...excerpts.map(part => mbestExcerpt(unit, part)));
-  }
+  appendMbestQuestionMaterial(page, unit, question);
   showMbestAnswer(page, unit, question, number);
 
   const navigation = element('div', '', 'mbest-question-nav');
@@ -853,13 +960,26 @@ function showMbest() {
   content.append(subjectPicker, controls, panel);
 
   function renderUnit(focus = false) {
-    const { units, originals } = subjects[mbestSubject];
+    const { name, units, originals } = subjects[mbestSubject];
     const unit = units[mbestUnitIndices[mbestSubject]];
     buttons[0].setAttribute('aria-pressed', mbestMode === 'notes');
     buttons[1].setAttribute('aria-pressed', mbestMode === 'practice');
     panel.replaceChildren();
     const data = originals[unit.id];
-    if (!unit.answers?.length || mbestMode === 'notes') {
+    const notes = !unit.answers?.length || mbestMode === 'notes';
+    const printOptions = notes
+      ? [['A4 요약정리 출력', showMbestNotesPrintPreview]]
+      : [['A4 학습지 문제 출력', showMbestWorksheetPreview], ['A4 정답·해설 출력', showMbestKeyPreview]];
+    const actions = element('div', '', 'mbest-print-actions');
+    for (const [label, preview] of printOptions) {
+      const print = element('button', label);
+      print.type = 'button';
+      print.setAttribute('aria-haspopup', 'dialog');
+      print.addEventListener('click', () => preview(name, unit, data));
+      actions.append(print);
+    }
+    panel.append(actions);
+    if (notes) {
       showMbestNotes(unit, data, panel);
       return;
     }
@@ -967,8 +1087,17 @@ window.addEventListener('storage', (event) => {
 const printDialog = document.querySelector('#exam-print-preview');
 document.querySelector('#exam-print-confirm').addEventListener('click', async () => {
   const paper = document.querySelector('#exam-preview-paper').firstElementChild;
-  await document.fonts?.ready;
-  if (printDialog.open && paper === document.querySelector('#exam-preview-paper').firstElementChild) window.print();
+  const current = () => printDialog.open && paper === document.querySelector('#exam-preview-paper').firstElementChild;
+  const status = document.querySelector('#exam-print-status');
+  status.textContent = '';
+  const images = document.querySelector('#exam-print-output').querySelectorAll('img');
+  try {
+    await Promise.all([document.fonts?.ready, ...Array.from(images, image => image.decode?.())]);
+  } catch {
+    if (current()) status.textContent = '이미지를 불러오지 못했어요. 미리보기를 다시 열고 인쇄해 주세요.';
+    return;
+  }
+  if (current()) window.print();
 });
 printDialog.addEventListener('close', () => {
   document.querySelector('#exam-print-output').replaceChildren();
