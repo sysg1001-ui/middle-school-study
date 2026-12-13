@@ -340,7 +340,7 @@ test('Mbest science shows filled concept pages and grades both papers with their
   assert.ok(find(node => node.tag === 'img' && node.alt === '1회 서술형 1번 정답지 답안'));
 });
 
-test('Mbest prints full-subject and single-unit notes separately from worksheets and answer keys', () => {
+test('Mbest prints all units or one unit as separate notes, worksheets, and answer keys', () => {
   const { context, window } = openPage(new Map(), new Map());
   const { document } = context;
   context.location.hash = '#mbest';
@@ -381,12 +381,13 @@ test('Mbest prints full-subject and single-unit notes separately from worksheets
 
       if (!unit.answers?.length) {
         assert.equal(button('학습지 문제'), undefined);
-        assert.equal(button('A4 정답·해설 출력'), undefined);
+        assert.equal(button('A4 전체 문제지 출력'), undefined);
+        assert.equal(button('A4 전체 정답·해설 출력'), undefined);
         continue;
       }
       button('학습지 문제').events.click();
       const questions = originals[unit.id].questions;
-      const worksheet = inspect('A4 학습지 문제 출력');
+      const worksheet = inspect('A4 선택 단원 문제지 출력');
       const items = worksheet.filter(node => node.className === 'exam-paper-question');
       assert.equal(items.length, unit.answers.length);
       assert.deepEqual(worksheet.filter(node => node.className === 'mbest-print-image-number').map(node => node.textContent),
@@ -408,7 +409,7 @@ test('Mbest prints full-subject and single-unit notes separately from worksheets
       }
       assert.equal(number, items.length + 1);
 
-      const key = inspect('A4 정답·해설 출력');
+      const key = inspect('A4 선택 단원 정답·해설 출력');
       assert.ok(key.every(node => node.className !== 'exam-student' && node.className !== 'exam-paper-choices'));
       const entries = key.filter(node => node.className === 'exam-paper-question');
       assert.equal(entries.length, items.length);
@@ -420,6 +421,37 @@ test('Mbest prints full-subject and single-unit notes separately from worksheets
         assert.equal(entry.find(node => node.className === 'mbest-key-explanation')?.textContent,
           question.explanation ? `해설 · ${question.explanation}` : undefined);
       });
+
+      if (unitIndex === units.length - 1) {
+        const expectedUnits = Array.from(units).filter(entry => entry.answers?.length);
+        const fullWorksheet = inspect('A4 전체 문제지 출력');
+        assert.equal(fullWorksheet.filter(node => node.className === 'exam-student').length, 1);
+        const total = expectedUnits.reduce((sum, entry) => sum + entry.answers.length, 0);
+        assert.ok(fullWorksheet.some(node => node.className === 'exam-instructions' && node.textContent.startsWith(`총 ${total}문항`)));
+        assert.ok(fullWorksheet.every(node => !node.className?.startsWith('mbest-key-')));
+        const fullWorksheetChapters = [...preview.walk()].filter(node => node.className === 'mbest-print-unit');
+        const fullKey = inspect('A4 전체 정답·해설 출력');
+        assert.ok(fullKey.every(node => !['exam-student', 'exam-paper-choices', 'mbest-print-writing'].includes(node.className)));
+        const fullKeyChapters = fullKey.filter(node => node.className === 'mbest-print-unit');
+        const titles = expectedUnits.map(entry => entry.title);
+        assert.deepEqual(fullWorksheetChapters.map(chapter => chapter.firstElementChild.textContent), titles);
+        assert.deepEqual(fullKeyChapters.map(chapter => chapter.firstElementChild.textContent), titles);
+        for (const [index, expectedUnit] of expectedUnits.entries()) {
+          let nextNumber = 1;
+          for (const list of [...fullWorksheetChapters[index].walk()].filter(node => node.className === 'exam-paper-items')) {
+            assert.equal(list.start, nextNumber);
+            nextNumber += list.children.length;
+          }
+          assert.equal(nextNumber, expectedUnit.answers.length + 1);
+          const keyItems = [...fullKeyChapters[index].walk()].filter(node => node.className === 'exam-paper-question');
+          assert.equal(keyItems.length, expectedUnit.answers.length);
+          expectedUnit.answers.forEach((answer, answerIndex) => {
+            const expected = answer ? (Array.isArray(answer) ? Array.from(answer) : [answer]).map(value => `정답 ${value}번 `) : ['서술형 답안'];
+            const displayed = [...keyItems[answerIndex].walk()].filter(node => node.tag === 'strong').map(node => node.textContent);
+            assert.deepEqual(displayed, expected);
+          });
+        }
+      }
     }
   }
 });

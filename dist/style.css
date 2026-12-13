@@ -387,8 +387,12 @@ input[type=radio], .mbest-response input[type=checkbox] { accent-color: var(--ac
 }
 .study-paper summary { list-style: none; }
 .study-paper summary::-webkit-details-marker { display: none; }
-.mbest-print-paper :is(.mbest-passage, .mbest-print-shared) { background: white; border: 1px solid #777; border-radius: 0; padding: 8px; }
-.mbest-print-paper .mbest-excerpt { width: min(100%, calc(200mm * var(--mbest-excerpt-aspect))); margin-block: 5px; }
+.mbest-print-paper { --mbest-print-image-width: 132mm; --mbest-print-image-height: 175mm; }
+.mbest-print-paper :is(.mbest-passage, .mbest-print-shared) { background: white; border: 1px solid #777; border-radius: 0; padding: 6px; }
+.mbest-print-paper .mbest-excerpt {
+  width: min(100%, var(--mbest-print-image-width), calc(var(--mbest-print-image-height) * var(--mbest-excerpt-aspect)));
+  margin-block: 4px;
+}
 .mbest-print-paper .mbest-table { overflow: visible; }
 .mbest-print-paper .mbest-table th { background: white; }
 .mbest-print-unit-title { margin: 18px 0 10px; padding-bottom: 5px; border-bottom: 1px solid #777; font-size: 1.2em; }
@@ -396,7 +400,7 @@ input[type=radio], .mbest-response input[type=checkbox] { accent-color: var(--ac
 .mbest-print-section { margin: 14px 0 8px; border-bottom: 1px solid #777; }
 .mbest-print-shared { margin: 8px 0 12px; }
 .mbest-print-shared h5 { margin: 0 0 6px; font-size: 1em; }
-.mbest-worksheet .exam-paper-items { margin-bottom: 12px; }
+.mbest-worksheet .exam-paper-items { --mbest-print-image-width: 76mm; --mbest-print-image-height: 98mm; margin-bottom: 12px; }
 .mbest-worksheet .exam-paper-choices { white-space: pre-line; }
 .mbest-worksheet .exam-paper-question:has(> .mbest-print-image-number) { padding-inline-start: 0; }
 .mbest-worksheet .exam-paper-question:has(> .mbest-print-image-number)::before { content: none; }
@@ -404,11 +408,11 @@ input[type=radio], .mbest-response input[type=checkbox] { accent-color: var(--ac
 .mbest-print-guidance { margin: 4px 0; font-size: .9em; }
 .mbest-print-writing { margin: 5px 0 0; }
 .mbest-print-writing span { display: block; height: 1.65em; border-bottom: 1px solid #999; }
-.mbest-key-items { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: exam-question; }
+.mbest-key-items { --mbest-print-image-width: 66mm; --mbest-print-image-height: 100mm; margin: 12px 0 0; }
 .mbest-key-items .exam-paper-question { padding-bottom: .55em; }
 .mbest-key-items p { margin: .2em 0 0; }
 .mbest-key-choice { white-space: pre-line; }
-.mbest-key-choice .mbest-excerpt { margin-inline: 0; max-width: 75mm; }
+.mbest-key-choice .mbest-excerpt { margin-inline: 0; }
 .mbest-key-explanation { white-space: pre-line; }
 @page { size: A4 portrait; margin: 13mm; }
 @media print {
@@ -424,10 +428,17 @@ input[type=radio], .mbest-response input[type=checkbox] { accent-color: var(--ac
   .study-paper :is(.note-row, .mbest-note > p) { break-inside: avoid; }
   .study-paper .note-row { grid-template-columns: minmax(30mm, 1fr) minmax(0, 3fr); }
   .study-paper :is(.note-section, .note-start) { background: transparent; }
+  #exam-print-output .mbest-print-paper { font-size: 10.5pt; line-height: 1.4; }
+  #exam-print-output .mbest-print-paper .exam-paper-items { column-gap: 8mm; }
+  .mbest-print-paper .exam-paper-header { padding-block: 4px; }
+  .mbest-print-paper .exam-instructions { margin-block: 7px 9px; }
+  .mbest-print-paper .exam-paper-question { padding-bottom: .55em; }
+  .mbest-print-paper .mbest-note { margin-block: 10px; }
+  .mbest-print-paper .mbest-table th, .mbest-print-paper .mbest-table td { padding: 4px 6px; }
+  .mbest-print-paper .mbest-print-unit + .mbest-print-unit { margin-top: 12px; }
+  .mbest-print-paper .mbest-print-unit-title { margin-block: 10px 6px; }
   .mbest-print-paper :is(.exam-paper-header, .mbest-excerpt, .mbest-table tr) { break-inside: avoid; }
-  .mbest-print-paper :is(.mbest-print-section, .mbest-print-shared h5) { break-after: avoid; }
-  .mbest-print-unit + .mbest-print-unit { break-before: page; margin-top: 0; }
-  .mbest-print-unit + .mbest-print-unit > .mbest-print-unit-title { margin-top: 0; }
+  .mbest-print-paper :is(.mbest-print-unit-title, .mbest-print-section, .mbest-print-shared h5) { break-after: avoid; }
   .mbest-print-paper .mbest-excerpt-answer { print-color-adjust: exact; }
 }
 .textbook-card { padding: 14px 18px 6px; }

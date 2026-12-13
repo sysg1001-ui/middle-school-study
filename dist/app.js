@@ -688,39 +688,56 @@ function appendMbestQuestionMaterial(container, unit, question, allowZoom = true
   }
 }
 
-function makeMbestPaper(subjectName, scope, label, className) {
+function makeMbestPaper(subjectName, units, label, className) {
   const paper = element('article', '', `exam-paper mbest-print-paper ${className}`);
   const heading = element('header', '', 'exam-paper-header');
+  const scope = units.length > 1 ? `전체 ${units.length}단원` : units[0].title;
   heading.append(element('p', `엠베스트 · ${scope}`), element('h3', `${subjectName} ${label}`));
   paper.append(heading);
   return paper;
 }
 
+function appendMbestPrintUnit(paper, unit, showTitle) {
+  const chapter = element('section', '', 'mbest-print-unit');
+  if (showTitle) chapter.append(element('h4', unit.title, 'mbest-print-unit-title'));
+  paper.append(chapter);
+  return chapter;
+}
+
 function showMbestNotesPrintPreview(subjectName, units, originals) {
-  const allUnits = units.length > 1;
-  const scope = allUnits ? `전체 ${units.length}단원` : units[0].title;
-  const paper = makeMbestPaper(subjectName, scope, '요약정리', 'study-paper');
+  const paper = makeMbestPaper(subjectName, units, '요약정리', 'study-paper');
   for (const unit of units) {
-    const chapter = element('section', '', 'mbest-print-unit');
-    if (allUnits) chapter.append(element('h4', unit.title, 'mbest-print-unit-title'));
+    const chapter = appendMbestPrintUnit(paper, unit, units.length > 1);
     const data = originals[unit.id];
     appendMbestNoteSections(chapter, unit, data, data.sections, false);
-    paper.append(chapter);
   }
   showPaperPreview(paper, '요약정리 미리보기');
 }
 
-function showMbestWorksheetPreview(subjectName, unit, data) {
-  const paper = makeMbestPaper(subjectName, unit.title, '학습지 시험지', 'mbest-worksheet');
-  paper.firstElementChild.append(element('p', '반 ______　번호 ______　이름 ______________', 'exam-student'));
+function showMbestMaterialPrintPreview(subjectName, units, originals, answerKey = false) {
+  const title = answerKey ? '학습지 정답·해설' : '학습지 시험지';
+  const paper = makeMbestPaper(subjectName, units, title, answerKey ? 'mbest-print-key' : 'mbest-worksheet');
+  if (!answerKey) {
+    paper.firstElementChild.append(element('p', '반 ______　번호 ______　이름 ______________', 'exam-student'));
+    const count = units.reduce((total, unit) => total + unit.answers.length, 0);
+    paper.append(element('p', `총 ${count}문항 · 객관식은 표시하고 서술형은 답을 쓰세요.`, 'exam-instructions'));
+  }
+  const appendUnit = answerKey ? appendMbestPrintKey : appendMbestPrintWorksheet;
+  for (const unit of units) {
+    const chapter = appendMbestPrintUnit(paper, unit, units.length > 1);
+    appendUnit(chapter, unit, originals[unit.id]);
+  }
+  showPaperPreview(paper, `${title} 미리보기`);
+}
+
+function appendMbestPrintWorksheet(chapter, unit, data) {
   const questions = unit.answers.map((_, index) => data.questions[index + 1]);
-  paper.append(element('p', `총 ${questions.length}문항 · 객관식은 표시하고 서술형은 답을 쓰세요.`, 'exam-instructions'));
 
   let items;
   for (const [index, question] of questions.entries()) {
     const previous = questions[index - 1];
     const newSection = question.section !== previous?.section;
-    if (newSection) paper.append(element('h4', question.section, 'mbest-print-section'));
+    if (newSection) chapter.append(element('h5', question.section, 'mbest-print-section'));
     const newPassage = question.shared && (newSection || question.shared !== previous?.shared);
     if (newPassage) {
       let end = index + 1;
@@ -729,13 +746,13 @@ function showMbestWorksheetPreview(subjectName, unit, data) {
       const passage = element('section', '', 'mbest-print-shared');
       passage.append(element('h5', `공통 지문 · ${range}`),
         ...data.questions[`shared-${question.shared}`].map(part => mbestExcerpt(unit, part, false)));
-      paper.append(passage);
+      chapter.append(passage);
     }
     if (!items || newSection || newPassage) {
       items = element('ol', '', 'exam-paper-items');
       items.start = index + 1;
       items.setAttribute('style', `counter-reset: exam-question ${index}`);
-      paper.append(items);
+      chapter.append(items);
     }
 
     const item = element('li', '', 'exam-paper-question');
@@ -765,12 +782,10 @@ function showMbestWorksheetPreview(subjectName, unit, data) {
     }
     items.append(item);
   }
-  showPaperPreview(paper, '학습지 시험지 미리보기');
 }
 
-function showMbestKeyPreview(subjectName, unit, data) {
-  const paper = makeMbestPaper(subjectName, unit.title, '학습지 정답·해설', 'mbest-print-key');
-  const items = element('ol', '', 'mbest-key-items');
+function appendMbestPrintKey(chapter, unit, data) {
+  const items = element('ol', '', 'exam-paper-items mbest-key-items');
   for (const [index, answer] of unit.answers.entries()) {
     const question = data.questions[index + 1];
     const item = element('li', '', 'exam-paper-question');
@@ -789,8 +804,7 @@ function showMbestKeyPreview(subjectName, unit, data) {
     if (question.explanation) item.append(element('p', `해설 · ${question.explanation}`, 'mbest-key-explanation'));
     items.append(item);
   }
-  paper.append(items);
-  showPaperPreview(paper, '학습지 정답·해설 미리보기');
+  chapter.append(items);
 }
 
 function showMbestAnswer(page, unit, question, number) {
@@ -975,14 +989,17 @@ function showMbest() {
     panel.replaceChildren();
     const data = originals[unit.id];
     const notes = !unit.answers?.length || mbestMode === 'notes';
+    const worksheetUnits = units.filter(entry => entry.answers?.length);
     const printOptions = notes
       ? [
         ['A4 전체 단원 출력', () => showMbestNotesPrintPreview(name, units, originals)],
         ['A4 선택 단원 출력', () => showMbestNotesPrintPreview(name, [unit], originals)]
       ]
       : [
-        ['A4 학습지 문제 출력', () => showMbestWorksheetPreview(name, unit, data)],
-        ['A4 정답·해설 출력', () => showMbestKeyPreview(name, unit, data)]
+        ['A4 전체 문제지 출력', () => showMbestMaterialPrintPreview(name, worksheetUnits, originals)],
+        ['A4 전체 정답·해설 출력', () => showMbestMaterialPrintPreview(name, worksheetUnits, originals, true)],
+        ['A4 선택 단원 문제지 출력', () => showMbestMaterialPrintPreview(name, [unit], originals)],
+        ['A4 선택 단원 정답·해설 출력', () => showMbestMaterialPrintPreview(name, [unit], originals, true)]
       ];
     const actions = element('div', '', 'mbest-print-actions');
     for (const [label, preview] of printOptions) {
