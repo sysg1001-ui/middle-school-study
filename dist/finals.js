@@ -567,6 +567,133 @@ const finalScienceBank = finalPracticeBank('science-final', finalScienceGroups).
     : { ...question, source: '쪽수 기준 추가 확인 · 지구와 달' }
 );
 
+const finalSocialCheck = [
+  {
+    id: 'social-check-01', source: '최종 점검 · 7단원 · 지위와 역할',
+    prompt: '사례에 표시한 ①, ②의 설명이 바르게 짝지어진 것은?',
+    choices: ['① 역할 행동 · ② 역할 갈등', '① 지위 · ② 역할 행동', '① 역할 · ② 역할 갈등', '① 역할 · ② 사회화'],
+    answer: 2,
+    explanation: '①은 회장이라는 지위에 친구들이 기대하는 행동이므로 역할이에요. ②는 회장과 동아리 부원이라는 서로 다른 지위의 역할이 같은 시간에 부딪친 상황이에요. 실제로 회의를 이끌었다고 해야 역할 행동이에요.',
+    passage: '지우는 학급 회장이자 연극부 부원이다. ① 친구들은 지우가 반 회의를 진행하기를 기대한다. ② 반 회의와 연극 공연 연습이 같은 시각에 열려 지우는 어느 쪽에 가야 할지 고민한다.'
+  },
+  {
+    id: 'social-check-02', source: '최종 점검 · 7단원 · 갈등과 차별',
+    prompt: '활동 내용과 상관없이 출신 지역으로 동아리 가입을 제한했다. 가장 알맞은 대처는?',
+    choices: ['출신 지역을 신청 조건에서 빼고, 활동에 필요한 공정한 기준을 만든다.', '가입을 거절당한 학생에게만 신청 방법을 다시 알려 준다.', '신청을 거절당한 학생은 다른 동아리에서만 활동하게 한다.', '기존 조건대로 신청받은 뒤 이미 가입한 학생들끼리 의견을 모은다.'],
+    answer: 0,
+    explanation: '가입 기준에 합리적 이유가 없으므로 사회적 차별에 해당해요. 신청 절차를 알려 주거나 다른 곳을 권해도 불공정한 기준이 남아요. 차별의 원인을 짚고 그 원인을 없애는 해결책을 고르세요.'
+  },
+  {
+    id: 'social-check-03', source: '최종 점검 · 8단원 · 문화의 특징',
+    prompt: '사례 (가), (나)에서 강조하는 문화의 특징을 순서대로 고르면?',
+    choices: ['학습성 · 변동성', '변동성 · 공유성', '공유성 · 축적성', '축적성 · 전체성'],
+    answer: 3,
+    explanation: '(가)는 이전 세대의 생활 방식에 새로운 요소를 보태 다음 세대로 전한다는 점에서 축적성이에요. (나)는 기술 변화가 장보기와 결제라는 다른 문화 요소에 영향을 준다는 점에서 전체성이에요. 시간에 따른 변화 자체를 강조하면 변동성이에요.',
+    passage: '(가) 전해 받은 민요에 새 가락을 보태 다음 세대에 전한다.\n(나) 스마트폰이 보급되면서 장보기 방식과 결제 습관도 함께 달라졌다.'
+  },
+  {
+    id: 'social-check-04', source: '최종 점검 · 8단원 · 문화 이해 태도',
+    prompt: '다른 지역의 생활 관습을 짧은 영상으로 접했을 때 가장 적절한 태도는?',
+    choices: ['우리 지역의 관습을 기준으로 옳고 그름을 정한다.', '영상의 출처와 맥락을 확인하고, 그 관습이 생긴 배경을 살핀다.', '다른 지역의 방식이라는 이유로 우리보다 높게 평가한다.', '그 지역의 관습이면 기본적 인권을 침해하는 경우도 받아들인다.'],
+    answer: 1,
+    explanation: '출처를 확인하고 해당 지역의 역사와 생활 배경을 살피는 것이 적절해요. 자기 문화를 기준으로 하면 자문화 중심주의, 외부 문화를 무조건 높이면 문화 사대주의예요. 문화 상대주의가 인권 침해를 인정한다는 뜻은 아니에요.'
+  },
+  {
+    id: 'social-check-05', source: '최종 점검 · 9단원 · 민주주의의 발전',
+    prompt: '직접 민주주의와 대의 민주주의를 바르게 비교한 것은?',
+    choices: ['고대 아테네의 직접 민주주의는 모든 주민이 정치에 참여했다.', '주민이 직접 투표해 의원을 뽑으면 주민이 정책까지 직접 결정한 것이다.', '선출된 의원이 조례를 의결하는 것은 대의 민주주의이며, 주민이 지역 사안의 찬반을 직접 결정하는 것은 직접 참여다.', '대의 민주주의에서는 주민투표처럼 주민이 직접 의견을 나타내는 방법을 쓸 수 없다.'],
+    answer: 2,
+    explanation: '대표를 뽑는 투표와 사안을 직접 결정하는 투표를 구별하세요. 전자는 대의 민주주의를 가능하게 하고, 후자는 직접 참여예요. 아테네는 참여 자격이 있는 시민이 직접 결정했지만 여성·노예·외국인 등은 배제됐어요.'
+  },
+  {
+    id: 'social-check-06', source: '최종 점검 · 9단원 · 민주주의의 원리',
+    prompt: '사례 (가), (나)에 드러난 민주주의 원리를 순서대로 고르면?',
+    choices: ['입헌주의 · 권력 분립', '권력 분립 · 입헌주의', '국민 주권 · 권력 분립', '입헌주의 · 국민 주권'],
+    answer: 1,
+    explanation: '(가)는 국가 기관 사이에 권한을 나누고 견제하는 권력 분립이에요. (나)는 국가 권력이 헌법의 범위에서 행사되어야 한다는 입헌주의예요. 국민 주권은 권력이 국민에게서 나온다는 원리예요.',
+    passage: '(가) 국가 기관들이 입법·행정·사법을 나누어 맡고 서로 견제한다.\n(나) 국가가 정책을 펴더라도 헌법이 보장하는 국민의 권리를 침해해서는 안 된다.'
+  },
+  {
+    id: 'social-check-07', source: '최종 점검 · 10단원 · 선거의 네 원칙',
+    prompt: '선거 사례 (가), (나)에서 각각 어긴 원칙은?',
+    choices: ['보통 선거 · 비밀 선거', '평등 선거 · 직접 선거', '직접 선거 · 보통 선거', '평등 선거 · 비밀 선거'],
+    answer: 3,
+    explanation: '(가)는 같은 선거에서 어떤 사람에게 두 표를 주어 표의 수를 다르게 했으므로 평등 선거를 어겼어요. (나)는 누구에게 투표했는지 드러나므로 비밀 선거에 어긋나요. 보통 선거는 투표할 기회, 직접 선거는 유권자가 대표를 직접 선택하는지에 관한 원칙이에요.',
+    passage: '(가) 다른 유권자는 한 표씩 받는데 일정 금액 이상 세금을 낸 유권자만 두 표를 받는다.\n(나) 투표가 끝나면 모든 유권자에게 자신이 찍은 후보를 공개하게 한다.'
+  },
+  {
+    id: 'social-check-08', source: '최종 점검 · 10단원 · 정치과정과 지방 자치',
+    prompt: '사례에서 ③과 ④에 해당하는 정치과정의 단계를 순서대로 고르면?',
+    choices: ['정책 집행 · 평가와 새 요구', '정책 결정 · 정책 집행', '정책 집행 · 정책 결정', '정책 결정 · 평가와 새 요구'],
+    answer: 0,
+    explanation: '의회가 예산을 의결한 ②가 정책 결정이에요. 구청이 시설을 실제로 설치한 ③은 집행이고, 주민이 효과를 살핀 뒤 개선을 요청한 ④는 평가와 새 요구예요. 결정한 기관과 실행한 기관을 구별하세요.',
+    passage: '① 주민이 어두운 통학로에 가로등을 설치해 달라고 건의했다. ② 구의회가 가로등 설치 예산을 의결했다. ③ 구청은 가로등을 설치했다. ④ 주민들은 설치 결과를 확인하고 아직 어두운 구간도 개선해 달라고 했다.'
+  }
+];
+
+const finalEnglishCheck = [
+  {
+    id: 'english-check-01', source: '최종 점검 · 7과 · 관심 표현',
+    prompt: '대화의 두 빈칸에 들어갈 말을 순서대로 고르면?',
+    choices: ['draw · becoming', 'drawing · be', 'to draw · being', 'drawing · become to'],
+    answer: 1,
+    explanation: 'be interested in의 in은 전치사라 뒤에 명사나 동명사가 와요. want 다음에는 to + 동사원형을 써서 want to be가 돼요. 장래 희망을 묻는 질문에는 직업으로 답해요.',
+    passage: 'A: Are you interested in ___ pictures?\nB: Yes, I am.\nA: What do you want to be in the future?\nB: I want to ___ an animator.'
+  },
+  {
+    id: 'english-check-02', source: '최종 점검 · 7과 · 본문 독해',
+    prompt: '교과서의 영화 제작진 소개에서 인물과 맡은 일이 바르게 짝지어진 것은?',
+    choices: ['Anna · 드론으로 해변 장면을 찍는다.', 'Peter · 손 신호로 Max를 진정시킨다.', 'Emma · 촬영이 끝난 뒤 장면의 순서를 바꾸거나 일부를 뺀다.', 'Chris · 영화에 쓰일 촬영 장소를 찾는다.'],
+    answer: 2,
+    explanation: 'Emma는 편집자라 촬영 후 장면을 고쳐 이야기를 다듬어요. 촬영 장소는 Anna가 찾고 드론을 쓰는 사람은 Peter예요. 손 신호로 개를 진정시키는 사람은 Jennifer이고, Chris는 효과음을 만들어요.'
+  },
+  {
+    id: 'english-check-03', source: '최종 점검 · 7과 · to부정사',
+    prompt: '대괄호 [ ] 속 표현이 ‘~하기 위해’라는 목적을 나타내는 문장은?',
+    choices: ['My job is [to train] dogs.', 'I want [to learn] about cameras.', 'She likes [to edit] short films.', 'I saved money [to buy] a camera.'],
+    answer: 3,
+    explanation: '돈을 모은 이유가 카메라를 사기 위해서이므로 [to buy]는 목적이에요. [to train]은 일이 무엇인지, [to learn]은 원하는 일이 무엇인지, [to edit]는 좋아하는 일이 무엇인지를 설명해요.'
+  },
+  {
+    id: 'english-check-04', source: '최종 점검 · 7과 · 시간 접속사',
+    prompt: '‘비가 그친 후에 우리는 촬영을 시작할 거야.’와 뜻과 어법이 모두 맞는 것은?',
+    choices: ['After the rain stops, we’ll start filming.', 'Before the rain stops, we’ll start filming.', 'After the rain will stop, we’ll start filming.', 'After the rain stop, we’ll start filming.'],
+    answer: 0,
+    explanation: '‘~한 후’는 after예요. 미래 일을 말해도 after가 이끄는 시간절에는 보통 현재형을 쓰고, the rain이 단수라 stops가 돼요. 주절에는 we’ll을 쓸 수 있어요. before를 쓰면 일의 순서가 반대예요.'
+  },
+  {
+    id: 'english-check-05', source: '최종 점검 · 8과 · 의견과 비동의',
+    prompt: 'B가 반대 의견과 그 이유를 함께 말하는 응답은?',
+    choices: ['I agree. Everyone said it was okay.', 'What do you think of the photo?', 'I don’t think so. We should ask our classmates first.', 'I think so, too. Let’s post it now.'],
+    answer: 2,
+    explanation: 'I don’t think so.는 상대의 의견에 동의하지 않는다는 말이에요. 먼저 친구들의 허락을 받자고 이유를 덧붙였어요. I agree.와 I think so, too.는 동의이며, What do you think …?는 의견을 물을 때 쓰는 말이에요.',
+    passage: 'A: I think we should post the class photo now. What do you think?\nB: ___'
+  },
+  {
+    id: 'english-check-06', source: '최종 점검 · 8과 · 본문 독해',
+    prompt: '골디락스가 자기 게시물을 지운 뒤에도 아빠 곰이 걱정한 이유는?',
+    choices: ['다른 사람들이 이미 사진을 공유해 원본을 지운 뒤에도 남을 수 있어서', '골디락스가 여름 동안 집을 청소하지 않겠다고 했기 때문에', '곰 가족이 먼저 게시물에 좋아요를 눌렀기 때문에', '골디락스가 게시물을 지운 뒤 같은 사진을 다시 찍었기 때문에'],
+    answer: 0,
+    explanation: '아빠 곰이 지적한 것은 이미 공유된 사본이에요. 자기 게시물을 삭제해도 다른 사람이 공유한 내용이 그대로 남을 수 있어요. 골디락스가 사과하고 집을 청소한 일은 이 걱정의 직접적인 이유가 아니에요.'
+  },
+  {
+    id: 'english-check-07', source: '최종 점검 · 8과 · 수여동사',
+    prompt: '두 문장을 ‘전달하거나 만든 것’을 먼저 쓰는 형태로 바꿨다. 알맞은 전치사는?',
+    choices: ['for · to', 'to · for', 'to · to', 'for · for'],
+    answer: 1,
+    explanation: 'show처럼 상대에게 보여 주는 동작은 show + 무엇 + to + 사람으로, make처럼 상대를 위해 만드는 동작은 make + 무엇 + for + 사람으로 바꿔요. us와 him은 전치사 뒤에서도 목적격 그대로예요.',
+    passage: 'She showed us a photo. → She showed a photo ___ us.\nI made him a card. → I made a card ___ him.'
+  },
+  {
+    id: 'english-check-08', source: '최종 점검 · 8과 · 비인칭 주어 it',
+    prompt: '(가)~(다) 중 it이 앞에 나온 대상을 대신하는 경우는?',
+    choices: ['(가)만', '(나)만', '(가)와 (다)', '(다)만'],
+    answer: 3,
+    explanation: '(다)의 It은 앞에서 말한 the small chair를 가리켜요. (가)는 밝기·날씨 같은 환경, (나)는 시간을 나타내므로 둘 다 특정 물건을 가리키지 않는 비인칭 주어예요. 앞에 명사가 있는 것만 보지 말고 it 자리에 그 명사를 넣어 뜻이 통하는지 확인하세요.',
+    passage: '(가) It was getting dark.\n(나) It was seven o’clock.\n(다) She jumped on the small chair. It broke.'
+  }
+];
+
 const finalExam = {
   id: 'grade1-semester2-final',
   title: '1학년 2학기 기말고사',
@@ -589,7 +716,8 @@ const finalExam = {
         sources: [['천재교과서 사회 ①(허수미) 단원 목차', finalSocialSource]]
       },
       questions: finalSocialBank,
-      practiceBank: finalSocialBank
+      practiceBank: finalSocialBank,
+      finalCheck: finalSocialCheck
     },
     수학: {
       summaries: [['Ⅵ. 평면도형의 성질 4. 원과 부채꼴 ~ Ⅷ. 자료의 정리와 해석 5. 통계적 문제해결', '교과서 196~275쪽']],
@@ -619,7 +747,8 @@ const finalExam = {
       ],
       notes: finalAdditionalNotes.영어,
       questions: finalEnglishBank,
-      practiceBank: finalEnglishBank
+      practiceBank: finalEnglishBank,
+      finalCheck: finalEnglishCheck
     },
     국어: {
       summaries: [
