@@ -121,9 +121,12 @@ const finalAdditionalNotes = {
         ['직업과 하는 일 연결하기', '무엇을 고치고(repair), 누구를 돕고(help), 무엇을 안내하거나 이끄는지(guide)를 문장에서 찾아 직업과 연결해요.'],
         ['지문 단서', '꿈, 이유, 그 꿈을 위해 하는 행동을 각각 표시해요. because 뒤에는 이유, to + 동사원형이 목적을 나타낼 때는 그 행동의 목표가 나와요.']
       ], ['직업에 관심을 가지게 된 이유', [['Mina wants to be a chef ', 'because she enjoys making meals for her family', '. She watches cooking videos to learn new recipes.']], 'because 뒤는 요리사가 되고 싶은 이유예요. to learn은 영상을 보는 목적이에요.', '미나는 가족을 위해 음식을 만드는 것을 즐겨서 요리사가 되고 싶어요. 새 요리법을 배우기 위해 요리 영상을 봐요.'], [
+        ['Jennifer가 손 신호를 쓰는 이유와 Emma가 일을 시작하는 때는?', 'Jennifer는 Max를 진정시키려고 손 신호를 써요. Emma의 일은 촬영이 끝난 뒤 시작돼요.'],
         ['어떤 직업을 갖고 싶니?를 영어로 말하면?', 'What do you want to be?'],
         ['위 지문에서 Mina가 영상을 보는 목적은?', '새로운 요리법을 배우기 위해서예요.']
       ], ['진로 대화와 지문 읽기', [
+        ['관심을 묻고 답하기', 'Are you interested in science?는 관심 여부를 묻는 말이에요. Yes, I am.으로 답하거나 I’m interested in building robots.처럼 구체적으로 말해요. in 뒤에는 명사나 동명사를 써요.'],
+        ['교과서 본문 · 영화 제작진과 맡은 일', 'Jim은 감독이에요. Anna는 촬영 장소를 찾고, Peter는 카메라를 맡아 드론으로 장면을 찍어요. Jennifer는 개 Max를 훈련하고 손 신호로 진정시켜요. Emma는 촬영이 끝난 뒤 장면을 편집하고, Chris는 쌀과 플라스틱 통으로 파도 효과음을 만들어요.'],
         ['대화 이어 말하기', 'A: What do you want to be? B: I want to be a mechanic. A: Why? B: Because I like fixing things. 첫 질문에는 직업으로, Why에는 이유로 답해요. mechanic은 정비사, fix는 고치다예요.'],
         ['하고 싶은 일과 되고 싶은 직업', 'I want to design bags.는 “가방을 디자인하고 싶어요.”이고 I want to be a designer.는 “디자이너가 되고 싶어요.”예요. be 뒤에는 직업을 나타내는 명사구 a designer가 와요.'],
         ['직업과 일을 지문에서 짝짓기', 'An airport guide helps visitors find the right gate. A mechanic checks the planes.에서 guide는 방문객을 탑승구로 안내하고, mechanic은 비행기를 점검해요. 무엇을 하는 사람이냐는 질문에는 그 사람과 연결되는 동사와 목적어를 함께 찾아요.'],
@@ -138,9 +141,12 @@ const finalAdditionalNotes = {
         ['want 뒤 to부정사와 비교', 'I want to help.에서 to help는 ‘무엇을 원하는가’에 답해요. I went there to help.에서 to help는 ‘왜 갔는가’에 답해요.'],
         ['시간 접속사', 'when은 ~할 때, before는 ~하기 전에, after는 ~한 뒤에를 나타내요. 접속사 뒤에는 주어와 동사가 있는 절이 와요. 문장 앞에 놓인 절 뒤에는 보통 쉼표를 써요.']
       ], ['접속사와 목적의 to를 한 문장에서 찾기', [['When you finish your homework, ', 'visit the library to learn about different jobs', '.']], 'When 뒤에서 행동할 때를, to learn에서 도서관에 가는 목적을 알 수 있어요.', '숙제를 마치면 여러 직업을 알아보기 위해 도서관에 가 보세요.'], [
+        ['My job is to repair bikes.에서 to repair는 어떤 역할일까?', '자전거를 고치는 것이 내 일이라는 뜻이에요. 주어인 my job이 어떤 일인지 설명해요.'],
         ['I turned on the light to read.에서 to read의 역할은?', '불을 켠 목적을 나타내요.'],
         ['Before you go online에서 주어와 동사는?', '주어는 you, 동사는 go예요.']
       ], ['문장을 만들고 바꿔 쓰기', [
+        ['같은 to부정사, 다른 역할', 'She works late to finish the film.의 to finish는 일하는 목적이에요. She wants to finish the film.은 원하는 일을 말하고, Her job is to edit the film.의 to edit는 그 일이 무엇인지 설명해요. to 뒤 동사보다 문장 전체에서 어떤 질문에 답하는지 보세요.'],
+        ['시간절에서 미래를 말할 때', 'When the rain stops, we’ll start filming.처럼 앞으로 일어날 일도 when이 이끄는 시간절에서는 보통 현재형 stops를 써요. 주절에는 will을 쓸 수 있어요.'],
         ['두 문장을 목적으로 연결하기', 'I went to the park. I wanted to take pictures.에서 첫 문장의 행동과 둘째 문장의 목적을 연결해 I went to the park to take pictures.라고 써요. 두 번째 to는 take라는 동사 앞에서 목적을 나타내고, 첫 번째 to는 the park라는 장소 앞에 와요.'],
         ['어법에서 동사원형 확인하기', 'She uses a notebook to record her ideas.에서 to 다음은 record예요. 주어가 she여도 목적을 나타내는 to 뒤에 records를 쓰지 않아요. 주절의 uses에만 주어에 따른 변화가 나타나요.'],
         ['before와 after로 시간 순서 바꾸기', 'I wash my hands before I eat.와 After I wash my hands, I eat.은 모두 손 씻기가 먼저예요. 접속사 뒤의 절이 언제 일어나는지 기준 동작부터 정하세요.'],
@@ -155,9 +161,12 @@ const finalAdditionalNotes = {
         ['조언과 금지 읽기', 'You should ask first.는 먼저 물어보라는 조언이에요. Don’t share your password.는 비밀번호를 공유하지 말라는 말이에요.'],
         ['새로운 상황에 적용하기', '메시지의 요구, 그 요구의 위험, 지문에 나온 안전한 대응을 구분해요. 대화 문제는 상대의 질문이나 요청에 실제로 대답하는 보기를 골라요.']
       ], ['사진을 올리기 전 멈추기', [['Jin wants to post a photo of his team. ', 'He asks his teammates before he shares it online', '.']], 'it은 사진을 가리켜요. 공유 전에 친구들에게 허락을 묻는 행동이 핵심이에요.', '진은 자기 팀의 사진을 올리고 싶어요. 온라인에 공유하기 전에 팀원들에게 물어봐요.'], [
+        ['골디락스가 게시물을 지워도 문제가 끝나지 않은 까닭은?', '다른 사람들이 이미 게시물을 공유했기 때문이에요. 올리기 전에 허락을 구하고, 퍼진 뒤에는 되돌리기 어렵다는 점이 핵심이에요.'],
         ['비밀번호를 공유하지 마.를 영어로 말하면?', 'Don’t share your password.'],
         ['친구 사진을 올리기 전 해야 할 일을 영어로 말하면?', 'Ask your friend for permission first.']
       ], ['온라인 상황별 어휘와 대화', [
+        ['의견 묻기와 동의·비동의', 'What do you think of this idea?로 의견을 묻고 I think it’s useful.처럼 답해요. 상대와 의견이 같으면 I agree. 또는 I think so, too.를, 다르면 I don’t agree. 또는 I don’t think so.를 써요. 뒤에 이어지는 이유가 앞의 동의·비동의와 맞는지 확인해요.'],
+        ['교과서 본문 · 골디락스의 행동과 결과', '팔로워의 관심을 다시 끌려고 더 자극적인 사진을 올리기로 했어요. 곰 가족의 집에 들어가 수프를 먹고 의자를 부순 뒤 사진을 허락 없이 올렸어요. 사과하고 여름 내내 집을 청소했지만, 이미 다른 사람들이 게시물을 공유해서 원본을 지운 뒤에도 사진은 남을 수 있었어요.'],
         ['허락을 묻고 답하기', 'A: Can I share this picture online? B: Please ask the people in the picture first. “이 사진을 온라인에 공유해도 될까?”에 “먼저 사진에 나온 사람들에게 물어봐.”라고 조언하는 대화예요.'],
         ['조언·금지·요청 구별하기', 'You should check the sender.는 보낸 사람을 확인하라는 조언이에요. Don’t open an unfamiliar link.는 낯선 링크를 열지 말라는 금지이고, Please show me the message.는 메시지를 보여 달라는 요청이에요. should와 Don’t 뒤에는 동사원형이 와요.'],
         ['어휘를 문장으로 익히기', 'post a photo는 사진을 게시하다, share a link는 링크를 공유하다, ask for permission은 허락을 구하다, report a message는 메시지를 신고하다예요. post는 I read a post.에서 ‘게시물’이라는 명사로도 써요.'],
@@ -172,9 +181,12 @@ const finalAdditionalNotes = {
         ['to와 for 구별', '이 유형에서는 give·send·show·tell은 보통 to, buy·make는 보통 for를 써요. She made me a card. → She made a card for me.'],
         ['비인칭 it과 대명사 it', 'It is 8 p.m.처럼 시간·날씨·거리·요일을 나타내는 it은 특정 대상을 가리키지 않아요. I saw a post. It was funny.에서 It은 앞의 a post를 가리켜요.']
       ], ['두 개의 It 구별하기', [['It is cold outside. I got a message from Hana. ', 'It was about our science project', '.']], '첫 It은 날씨를 나타내고, 밑줄 친 문장의 It은 a message를 가리켜요.', '밖은 추워요. 하나에게서 메시지를 받았어요. 그 메시지는 우리 과학 과제에 관한 것이었어요.'], [
+        ['I found a small chair. It broke.와 It was getting dark.에서 it의 차이는?', '첫 It은 작은 의자를 가리켜요. 둘째 It은 날이 어두워지는 상황을 나타내는 비인칭 주어예요.'],
         ['She showed me a photo.를 to를 써서 바꾸면?', 'She showed a photo to me.'],
         ['It is two kilometers from here.에서 It의 역할은?', '거리를 나타내는 비인칭 주어예요.']
       ], ['문장 전환과 it 판별', [
+        ['본문 속 it 가리키는 대상 찾기', '날이 어두워지고 비가 오는 대목의 it은 날씨·환경을 나타내는 비인칭 주어예요. 반면 작은 의자가 부서지는 대목의 It은 앞에 나온 의자를 가리켜요. 앞 문장에서 대신할 명사가 있는지 찾으면 구별할 수 있어요.'],
+        ['받는 물건이 it·them일 때', '이미 말한 물건을 it이나 them으로 다시 말할 때는 I sent it to Mina. 또는 Dad made them for us.처럼 물건을 먼저 쓰고 받는 사람 앞에 to나 for를 써 보세요.'],
         ['받는 사람과 물건에 표시하기', 'The teacher showed us a photo.에서 us는 받는 사람, a photo는 보여 준 물건이에요. 물건을 앞으로 옮기면 The teacher showed a photo to us.예요. 바꾸어도 보여 준 사람과 받은 사람은 같아요.'],
         ['to와 for를 각각 써 보기', 'I gave my brother a book. → I gave a book to my brother. I made my brother a card. → I made a card for my brother. give는 전달의 방향을, make는 누구를 위해 만들었는지를 생각하면 고르기 쉬워요.'],
         ['받는 사람의 형태 확인하기', 'She sent him a link.에서는 he 대신 him을 써요. She sent a link to him.처럼 to 뒤로 옮겨도 him이에요. 사람을 가리키는 대명사는 me, him, her, us, them처럼 목적격으로 씁니다.'],
