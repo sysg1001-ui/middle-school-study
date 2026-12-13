@@ -678,9 +678,9 @@ test('all final exam subjects provide annotated notes, disjoint practice sets, p
     assert.equal(chapters.length, subjects[subject].notes.units.length);
     assert.equal(rendered.filter(node => node.className === 'reading-translation').length, subject === '영어' ? 4 : 0);
     for (const chapter of chapters) {
-      const firstSections = chapter.children.slice(2, 5).map(node => node.className);
-      assert.deepEqual(firstSections, ['note-start', 'note-section', 'note-readings']);
-      assert(chapter.children[2].children[1].textContent);
+      const explanation = chapter.children.slice(2).filter(node => !node.matches('.hanmun-study'));
+      assert.deepEqual(explanation.slice(0, 3).map(node => node.className), ['note-start', 'note-section', 'note-readings']);
+      assert(explanation[0].children[1].textContent);
     }
     for (const unit of subjects[subject].notes.units) {
       const [heading, entries] = unit.sections.at(-1);
@@ -791,6 +791,38 @@ test('print uses the full current set and every subject includes notes with unde
       assert.equal(nodes.filter(node => node.className === 'reading-translation').length, count);
     }
   }
+});
+
+test('Hanmun shows ordered textbook passages with readings and meanings in notes and print', async () => {
+  const page = openPage(new Map(), new Map());
+  const notes = [...page.notes('한문').walk()];
+  const check = nodes => {
+    const sections = nodes.filter(node => node.matches('.hanmun-study'));
+    const rows = heading => sections.find(section => section.firstElementChild.textContent.startsWith(heading)).children[1].children;
+    assert.equal(rows('천간(天干)').length, 10);
+    assert.equal(rows('지지(地支)').length, 12);
+    const cycle = rows('육십갑자 60개');
+    assert.equal(cycle.length, 60);
+    assert.equal(cycle[0].firstElementChild.textContent, '甲子');
+    assert.equal(cycle.at(-1).firstElementChild.textContent, '癸亥');
+    const seasons = ['봄', '여름', '가을', '겨울'].flatMap(season => rows(`24절기 · ${season}`));
+    assert.equal(seasons.length, 24);
+    for (const [heading, phrases] of [
+      ['교과서 본문 · 110~111쪽', ['事雖小 不作 不成', '精神一到 何事不成', '衣莫若新 人莫若故', '良藥苦於口 而利於病', '忠言逆於耳 而利於行']],
+      ['교과서 본문 · 116~117쪽', ['有志者 事竟成也', '人一能之 己百之', '過而不改 是謂過矣', '人之過失 多由言語', '得於前者 爲式於後']]
+    ]) {
+      const passages = rows(heading);
+      assert.deepEqual(passages.map(row => row.firstElementChild.textContent), phrases);
+      for (const row of passages) {
+        const meaning = row.lastElementChild;
+        assert.equal(meaning.firstElementChild.className, 'hanmun-study-reading');
+        assert.ok(meaning.firstElementChild.textContent && meaning.textContent);
+      }
+    }
+  };
+  check(notes);
+  await notes.find(node => node.textContent === 'A4 요약정리 출력').events.click();
+  check([...page.context.document.querySelector('#exam-print-output').walk()]);
 });
 
 test('refresh and manual rotation offer different questions while old wrong answers remain reviewable', () => {

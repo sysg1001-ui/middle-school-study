@@ -195,12 +195,14 @@ function showNoteReadings(chapter, readings, heading) {
   chapter.append(section);
 }
 
-function showNoteSection(chapter, heading, entries) {
-  const section = element('section', '', 'note-section');
+function showNoteSection(chapter, heading, entries, className = 'note-section') {
+  const section = element('section', '', className);
   const list = element('dl', '', 'note-list');
-  for (const [term, explanation] of entries) {
+  for (const [term, explanation, reading] of entries) {
     const row = element('div', '', 'note-row');
-    row.append(element('dt', term), element('dd', explanation));
+    const definition = element('dd', explanation);
+    if (reading) definition.prepend(element('span', reading, 'hanmun-study-reading'));
+    row.append(element('dt', term), definition);
     list.append(row);
   }
   section.append(element('h4', heading), list);
@@ -255,6 +257,9 @@ function showNotes(data) {
   for (const unit of units) {
     const chapter = card(unit.title);
     chapter.prepend(element('p', unit.pages, 'tag'));
+    for (const [heading, entries, compact] of unit.memorization ?? []) {
+      showNoteSection(chapter, heading, entries, `note-section hanmun-study${compact ? ' hanmun-study-compact' : ''}`);
+    }
     const sections = [...unit.sections];
     if (unit.start) {
       const start = element('div', '', 'note-start');

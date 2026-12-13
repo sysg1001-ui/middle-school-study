@@ -235,6 +235,13 @@ h2 { font-size: 26px; letter-spacing: -.05em; margin: 0 0 15px; }
 .hanmun-memory-feedback { font-family: var(--reading-font); overflow-wrap: anywhere; }
 .hanmun-memory-feedback:not(:empty) { margin-block: 10px; }
 .hanmun-memory-exercise > button + button { margin-inline-start: 8px; }
+.hanmun-study .note-row { display: block; }
+.hanmun-study .note-row dt { font-family: var(--reading-font); font-size: 1.2em; }
+.hanmun-study .note-row dd { max-width: none; }
+.hanmun-study-reading { display: block; margin-block: 2px; color: var(--accent); font-weight: 700; }
+.hanmun-study-compact .note-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: 6px; }
+.hanmun-study-compact .note-row { border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; }
+.hanmun-study-compact .note-row dd { font-size: .9em; }
 .mbest-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 16px; }
 .mbest-controls label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-weight: 700; }
 .mbest-controls select { max-width: 100%; }

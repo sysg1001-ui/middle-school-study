@@ -169,10 +169,47 @@ const finalSocialUnits = [
     recall: [['투표지를 보여 달라는 요구와 특정 후보만 선거 운동을 할 수 있는 상황은 각각 어떤 문제가 있나?', '전자는 비밀 선거 원칙 위반, 후자는 후보 간 공정한 경쟁을 해치는 문제예요.'], ['조례를 심의·의결하는 곳과 지역 정책을 집행하는 쪽은?', '지방 의회가 조례를 심의·의결하고 지방자치단체장이 정책을 집행해요.'], ['평등 선거와 비밀 선거를 각각 한 문장으로 말해 보자.', '평등은 한 표의 가치가 같은 것, 비밀은 누구에게 투표했는지 공개하지 않는 것이에요.']]
   }
 ];
+const hanmunSeasonMeanings = [
+  ['봄이 시작됨', '눈이 녹고 비가 내릴 무렵', '겨울잠 자던 동물이 깨어날 무렵', '낮과 밤의 길이가 거의 같아짐', '날이 맑고 밝아짐', '곡식에 이로운 봄비가 내릴 무렵'],
+  ['여름이 시작됨', '초목이 무성해질 무렵', '보리를 베고 모를 심을 무렵', '낮이 가장 길고 밤이 가장 짧음', '더위가 본격적으로 시작될 무렵', '여름 더위가 심할 무렵'],
+  ['가을이 시작됨', '더위가 누그러질 무렵', '풀잎에 맑은 이슬이 맺힐 무렵', '낮과 밤의 길이가 거의 같아짐', '차가운 이슬이 내릴 무렵', '서리가 내리기 시작할 무렵'],
+  ['겨울이 시작됨', '첫눈이 내릴 무렵', '큰 눈이 내릴 무렵', '밤이 가장 길고 낮이 가장 짧음', '절기 이름으로는 작은 추위', '절기 이름으로는 큰 추위']
+];
+
+function hanmunPassageRows(passages) {
+  return passages.map(([hanja, reading, meaning]) => [hanja, meaning, reading]);
+}
+
+function hanmunLessonMemorization(lesson, pages) {
+  const { main, extra } = hanmunLessonPassages[lesson];
+  const { groups: [characters] } = hanmunMemoryDecks.find(deck => deck.lesson === lesson);
+  return [
+    [`교과서 본문 · ${pages}쪽`, hanmunPassageRows(main)],
+    ['교과서 도입·활동 속 성어', hanmunPassageRows(extra)],
+    ['본문과 활동에 나온 한자', characters.items.map(({ hanja, choice }) => [hanja, choice]), true]
+  ];
+}
+
 const finalHanmunUnits = [
   {
     title: '11. 간지, 시간을 헤아리는 법',
-    pages: '한문 · 82쪽부터',
+    pages: '한문 · 82~87쪽',
+    memorization: [
+      ['교과서 본문 어휘 · 82쪽', hanmunPassageRows([
+        ['子正', '자정', '밤 12시. 자시의 가운데예요.'],
+        ['正午', '정오', '낮 12시. 오시의 가운데예요.'],
+        ['午前', '오전', '자정부터 정오 전까지예요.'],
+        ['午後', '오후', '정오부터 자정 전까지예요.'],
+        ['回甲', '회갑', '태어났을 때의 간지가 다시 돌아오는 때로, 만 60세를 뜻해요.'],
+        ['同甲', '동갑', '나이가 같다는 뜻이에요.']
+      ])],
+      ['천간(天干) 10개 · 앞 글자', hanmunStems.map((hanja, index) =>
+        [hanja, `천간 ${index + 1}번째`, hanmunStemReadings[index]]), true],
+      ['지지(地支) 12개 · 뒤 글자', hanmunBranches.map((hanja, index) =>
+        [hanja, hanmunBranchAnimals[index], hanmunBranchReadings[index]]), true],
+      ['육십갑자 60개 · 순서대로 읽기', hanmunCycle.map((hanja, index) =>
+        [hanja, `${index + 1}번째`, hanmunCycleReadings[index]]), true]
+    ],
     start: '글자가 적힌 두 줄이 있다고 생각해 보세요. 첫 줄의 첫 글자 甲(갑)과 둘째 줄의 첫 글자 子(자)를 나란히 두면 甲子예요. 두 줄을 각각 한 칸 옮기면 乙丑(을축)이 돼요. 간지를 찾을 때는 앞 글자와 뒤 글자를 따로 움직여요.',
     readings: [{
       title: '정오와 자정, 회갑과 동갑',
@@ -185,8 +222,8 @@ const finalHanmunUnits = [
     }],
     sections: [
       ['먼저 외우기 · 간지의 순서', [
-        ['天干(천간) 10개', '甲乙丙丁戊己庚辛壬癸 · 갑을병정무기경신임계. 甲은 첫째, 癸는 열째예요.'],
-        ['地支(지지) 12개', '子丑寅卯辰巳午未申酉戌亥 · 자축인묘진사오미신유술해. 子는 쥐, 午는 말, 亥는 돼지에 대응해요.'],
+        ['天干(천간) 10개', '간지의 앞 글자예요. 甲으로 시작해서 癸에서 한 바퀴가 끝나요.'],
+        ['地支(지지) 12개', '간지의 뒤 글자예요. 子로 시작해서 亥에서 한 바퀴가 끝나요.'],
         ['六十甲子(육십갑자)', '천간을 앞에, 지지를 뒤에 두고 각각 한 칸씩 나아가요. 甲子 → 乙丑 → 丙寅. 두 순서가 처음으로 함께 돌아오는 간격은 60이에요.']
       ]],
       ['음과 뜻 구분', [
@@ -204,7 +241,25 @@ const finalHanmunUnits = [
   },
   {
     title: '12. 절기, 천체 운행과 계절의 비밀',
-    pages: '한문 · 88쪽부터',
+    pages: '한문 · 88~93쪽',
+    memorization: [
+      ['교과서 본문 어휘·구절 · 88~89쪽', hanmunPassageRows([
+        ['雨水', '우수', '눈이 잦아들고 비가 내리기 시작할 무렵의 절기예요.'],
+        ['大暑', '대서', '한여름 더위가 심할 무렵이에요.'],
+        ['秋分', '추분', '가을에 낮과 밤의 길이가 거의 같아지는 절기예요.'],
+        ['冬至', '동지', '겨울에 밤이 가장 긴 절기예요.'],
+        ['立春大吉', '입춘대길', '입춘을 맞아 좋은 일이 많이 생기기를 빌어요.'],
+        ['建陽多慶', '건양다경', '새봄을 맞아 기쁜 일이 많기를 기원해요.'],
+        ['寒來暑往', '한래서왕', '추위가 오고 더위가 물러가요.'],
+        ['露結爲霜', '노결위상', '이슬이 맺혀 서리가 된다는 뜻의 고전 표현이에요.'],
+        ['天有四時 春夏秋冬', '천유사시 춘하추동', '하늘에는 봄·여름·가을·겨울 네 계절이 있어요.']
+      ])],
+      ...hanmunSeasons.map(([season, terms, readings], seasonIndex) => [
+        `24절기 · ${season}`,
+        terms.split(' ').map((term, index) => [term, hanmunSeasonMeanings[seasonIndex][index], readings.split(' ')[index]]),
+        true
+      ])
+    ],
     start: '大暑(대서)에서 大는 ‘크다’, 暑는 ‘덥다’라는 뜻이에요. 그래서 여름의 큰 더위를 떠올릴 수 있어요. 冬至(동지)의 冬은 ‘겨울’이에요. 절기 이름을 읽을 때 계절이나 날씨를 알려 주는 글자를 먼저 찾아보세요.',
     readings: [{
       title: '절기 이름에서 계절의 단서 찾기',
@@ -221,9 +276,6 @@ const finalHanmunUnits = [
         ['秋分(추분)·冬至(동지)', '추분은 낮과 밤의 길이가 비슷해지는 가을 절기, 동지는 밤이 가장 긴 겨울 절기예요.'],
         ['24절기', '한 해 동안 태양의 겉보기 이동에 따라 계절의 변화를 24개로 나눈 것이에요.']
       ]],
-      ['24절기 · 한자와 음을 계절별로 외우기', hanmunSeasons.map(([season, terms, readings]) => [
-        season, terms.split(' ').map((term, index) => `${term}(${readings.split(' ')[index]})`).join(' → ')
-      ])],
       ['한자와 문장 연결', [
         ['立春大吉·建陽多慶', '입춘대길은 봄을 맞아 크게 길하기를, 건양다경은 좋은 날을 맞아 경사가 많기를 비는 말이에요. 吉 길할 길, 慶 경사 경.'],
         ['露結爲霜', '노결위상. 이슬이 맺혀 서리가 된다는 고전 표현이에요. 霜은 서리 상, 爲는 여기서 ‘되다’로 풀이해요.'],
@@ -309,7 +361,8 @@ const finalHanmunUnits = [
   },
   {
     title: '15. 내 삶의 나침반',
-    pages: '한문 · 110쪽부터',
+    pages: '한문 · 110~115쪽',
+    memorization: hanmunLessonMemorization(15, '110~111'),
     start: '쓴 약은 입에 넣을 때 괴롭지만 아픈 데 도움이 될 수 있어요. 충고도 들을 때는 불편해도 잘못된 행동을 고치는 데 도움이 돼요. 이 격언에서는 약과 충고, 입과 귀, 병과 행동을 각각 짝지어 읽어요.',
     readings: [{
       title: '쓴 약과 귀에 거슬리는 충고',
@@ -342,7 +395,8 @@ const finalHanmunUnits = [
   },
   {
     title: '16. 나를 깨우치는 글',
-    pages: '한문 · 116쪽부터',
+    pages: '한문 · 116~121쪽',
+    memorization: hanmunLessonMemorization(16, '116~117'),
     start: '문제를 틀린 뒤 풀이를 다시 보고 고치면 같은 실수를 줄일 수 있어요. 過而不改(과이불개)는 “잘못을 하고도 고치지 않는다”는 뜻이에요. 격언을 읽을 때 어떤 행동을 말하고 있고, 그 행동을 왜 강조하는지 생각해 보세요.',
     readings: [{
       title: '틀린 문제를 고치는 마음',
@@ -546,9 +600,13 @@ const finalExam = {
     한문: {
       summaries: [['11. 간지, 시간을 헤아리는 법 ~ 16. 나를 깨우치는 글', '교과서 82~121쪽']],
       notes: {
-        intro: '한문 82~121쪽(11~16과)이에요. 간지·절기는 순서와 음, 명절은 음력 날짜를 연결해 외워요. 속담과 격언은 한자 음 → 겉뜻 → 속뜻 순서로 설명하고, 상황과 맞는 근거를 한 구절에서 찾아 보세요.',
+        intro: '한문 82~121쪽(11~16과)이에요. 11과는 천간·지지·육십갑자, 12과는 24절기를 순서대로 읽어 보세요. 15·16과는 본문 한문을 먼저 읽고, 바로 아래에 있는 독음과 풀이를 가린 채 뜻을 말해 보세요.',
         units: finalHanmunUnits,
-        sources: [finalScopeSource, ['박영사 한문(최상근) 교과서 미리보기', finalHanmunSource]]
+        sources: [
+          finalScopeSource,
+          ['박영사 한문(최상근) 교과서 미리보기', finalHanmunSource],
+          ['문화체육관광부 24절기 안내', 'https://www.mcst.go.kr/usr/child/cultureStory/season/custom.jsp?pTab=2']
+        ]
       },
       memoryDecks: hanmunMemoryDecks,
       questions: finalHanmunBank,
