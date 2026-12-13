@@ -27,10 +27,12 @@ class Element {
   removeAttribute(name) { this.attributes.delete(name); }
   addEventListener(name, listener) { this.events[name] = listener; }
   showModal() { this.open = true; }
+  querySelectorAll(tag) { return [...this.walk()].filter(node => node.tag === tag); }
   cloneNode(deep) {
     const copy = new Element(this.tag);
     copy.className = this.className;
     copy.textContent = this.textContent;
+    copy.open = this.open;
     if (deep) copy.append(...this.children.map(child => child instanceof Element ? child.cloneNode(true) : child));
     return copy;
   }
@@ -469,6 +471,17 @@ test('all final exam subjects provide annotated notes, disjoint practice sets, p
     assert.equal(page.questions().length, 1);
     const rendered = [...page.notes(subject).walk()];
     assert.equal(rendered.filter(node => node.className === 'reading-evidence').length, evidenceCount);
+    rendered.find(node => node.textContent === 'A4 요약정리 출력').events.click();
+    const { document } = page.context;
+    const output = [...document.querySelector('#exam-print-output').walk()];
+    assert.equal(document.querySelector('#exam-print-title').textContent, '요약정리 미리보기');
+    assert(output.some(node => node.tag === 'h3' && node.textContent === `${subject} 요약정리`));
+    assert.equal(output.filter(node => node.className === 'reading-evidence').length, evidenceCount);
+    assert.equal(output.filter(node => node.tag === 'form' || node.tag === 'button').length, 0);
+    const printedDetails = output.filter(node => node.tag === 'details');
+    assert(printedDetails.length && printedDetails.every(node => node.open));
+    assert(rendered.filter(node => node.tag === 'details').every(node => !node.open));
+    assert.equal(output.filter(node => node.tag === 'summary' && node.textContent.endsWith('본문·해석')).length, subject === '영어' ? 2 : 0);
     const chapters = rendered.filter(node => node.tag === 'article' && node.className === 'card');
     assert.equal(chapters.length, subjects[subject].notes.units.length);
     assert.equal(rendered.filter(node => node.className === 'reading-translation').length, subject === '영어' ? 4 : 0);
