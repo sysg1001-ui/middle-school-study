@@ -606,8 +606,8 @@ test('Hanmun question and choice readings appear only after grading', () => {
 
 test('the final exam scope displays all first-grade subjects and the timetable', () => {
   const page = openPage(new Map(), new Map());
-  const subjects = runInContext('finalExam.subjects', page.context);
-  assert.deepEqual(Object.keys(subjects), ['사회', '수학', '한문', '영어', '국어', '과학']);
+  const picker = page.context.document.querySelector('#subjects');
+  assert.deepEqual(picker.children.map(button => button.textContent), ['사회', '영어', '수학', '한문', '국어', '과학']);
 
   for (const [subject, pages] of Object.entries({
     사회: ['122~184'], 수학: ['196~275'], 한문: ['82~121'],
@@ -629,6 +629,7 @@ test('the final exam scope displays all first-grade subjects and the timetable',
     ['급식·귀가', '급식 후 귀가', '급식 후 귀가', '급식 없이 3교시 후 귀가']
   ]);
   page.chooseExam('grade1-semester2-midterm');
+  assert.deepEqual(picker.children.map(button => button.textContent), ['과학', '영어', '수학', '국어']);
   assert(!page.scope('수학').some(node => node.tag === 'table'));
 });
 

@@ -9,7 +9,7 @@ const practiceSize = 16;
 const practiceOffsets = new Map();
 let view = 'summary';
 let exam = exams[0];
-let subject = Object.keys(exam.subjects)[0];
+let subject = subjectsInExamOrder(exam)[0];
 let progress = {};
 let unsavedProgress = {};
 
@@ -1102,8 +1102,14 @@ function renderContent() {
   content.append(empty);
 }
 
+function subjectsInExamOrder({ subjects, schedule }) {
+  const days = schedule?.dates ?? [];
+  const scheduled = days.flatMap((_, day) => schedule.periods.map(row => row[day + 2]));
+  return [...new Set([...scheduled.filter(name => Object.hasOwn(subjects, name)), ...Object.keys(subjects)])];
+}
+
 function renderSubjects() {
-  const buttons = Object.keys(exam.subjects).map(name => {
+  const buttons = subjectsInExamOrder(exam).map(name => {
     const button = element('button', name);
     button.type = 'button';
     button.setAttribute('aria-pressed', name === subject);
@@ -1135,7 +1141,7 @@ function renderView(moveFocus = false) {
 for (const entry of exams) examPicker.add(new Option(entry.title, entry.id));
 examPicker.addEventListener('change', () => {
   exam = exams.find(entry => entry.id === examPicker.value);
-  if (!Object.hasOwn(exam.subjects, subject)) subject = Object.keys(exam.subjects)[0];
+  if (!Object.hasOwn(exam.subjects, subject)) subject = subjectsInExamOrder(exam)[0];
   document.querySelector('#exam-note').textContent = exam.note;
   renderSubjects();
   renderView();
