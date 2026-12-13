@@ -340,7 +340,7 @@ test('Mbest science shows filled concept pages and grades both papers with their
   assert.ok(find(node => node.tag === 'img' && node.alt === '1회 서술형 1번 정답지 답안'));
 });
 
-test('Mbest prints the selected unit and keeps the worksheet separate from the answer key', () => {
+test('Mbest prints full-subject and single-unit notes separately from worksheets and answer keys', () => {
   const { context, window } = openPage(new Map(), new Map());
   const { document } = context;
   context.location.hash = '#mbest';
@@ -365,10 +365,19 @@ test('Mbest prints the selected unit and keeps the worksheet separate from the a
       picker.value = String(unitIndex);
       picker.events.change();
       if (unit.answers?.length) button('요약정리').events.click();
-      const notes = inspect('A4 요약정리 출력');
+      const notes = inspect('A4 선택 단원 출력');
       assert.ok(notes.some(node => node.tag === 'p' && node.textContent === `엠베스트 · ${unit.title}`));
       assert.equal(notes.filter(node => node.className === 'mbest-note').length, originals[unit.id].sections.length);
       assert.ok(notes.some(node => node.tag === 'u'));
+
+      if (unitIndex === units.length - 1) {
+        const full = inspect('A4 전체 단원 출력');
+        assert.ok(full.some(node => node.tag === 'p' && node.textContent === `엠베스트 · 전체 ${units.length}단원`));
+        const chapters = full.filter(node => node.className === 'mbest-print-unit');
+        assert.deepEqual(chapters.map(chapter => chapter.firstElementChild.textContent), Array.from(units, entry => entry.title));
+        assert.deepEqual(chapters.map(chapter => chapter.children.filter(node => node.className === 'mbest-note').length),
+          Array.from(units, entry => originals[entry.id].sections.length));
+      }
 
       if (!unit.answers?.length) {
         assert.equal(button('학습지 문제'), undefined);

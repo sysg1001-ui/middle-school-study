@@ -391,6 +391,8 @@ input[type=radio], .mbest-response input[type=checkbox] { accent-color: var(--ac
 .mbest-print-paper .mbest-excerpt { width: min(100%, calc(200mm * var(--mbest-excerpt-aspect))); margin-block: 5px; }
 .mbest-print-paper .mbest-table { overflow: visible; }
 .mbest-print-paper .mbest-table th { background: white; }
+.mbest-print-unit-title { margin: 18px 0 10px; padding-bottom: 5px; border-bottom: 1px solid #777; font-size: 1.2em; }
+.mbest-print-unit + .mbest-print-unit { margin-top: 28px; }
 .mbest-print-section { margin: 14px 0 8px; border-bottom: 1px solid #777; }
 .mbest-print-shared { margin: 8px 0 12px; }
 .mbest-print-shared h5 { margin: 0 0 6px; font-size: 1em; }
@@ -424,6 +426,8 @@ input[type=radio], .mbest-response input[type=checkbox] { accent-color: var(--ac
   .study-paper :is(.note-section, .note-start) { background: transparent; }
   .mbest-print-paper :is(.exam-paper-header, .mbest-excerpt, .mbest-table tr) { break-inside: avoid; }
   .mbest-print-paper :is(.mbest-print-section, .mbest-print-shared h5) { break-after: avoid; }
+  .mbest-print-unit + .mbest-print-unit { break-before: page; margin-top: 0; }
+  .mbest-print-unit + .mbest-print-unit > .mbest-print-unit-title { margin-top: 0; }
   .mbest-print-paper .mbest-excerpt-answer { print-color-adjust: exact; }
 }
 .textbook-card { padding: 14px 18px 6px; }

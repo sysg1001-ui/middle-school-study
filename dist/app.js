@@ -688,22 +688,30 @@ function appendMbestQuestionMaterial(container, unit, question, allowZoom = true
   }
 }
 
-function makeMbestPaper(subjectName, unit, label, className) {
+function makeMbestPaper(subjectName, scope, label, className) {
   const paper = element('article', '', `exam-paper mbest-print-paper ${className}`);
   const heading = element('header', '', 'exam-paper-header');
-  heading.append(element('p', `엠베스트 · ${unit.title}`), element('h3', `${subjectName} ${label}`));
+  heading.append(element('p', `엠베스트 · ${scope}`), element('h3', `${subjectName} ${label}`));
   paper.append(heading);
   return paper;
 }
 
-function showMbestNotesPrintPreview(subjectName, unit, data) {
-  const paper = makeMbestPaper(subjectName, unit, '요약정리', 'study-paper');
-  appendMbestNoteSections(paper, unit, data, data.sections, false);
+function showMbestNotesPrintPreview(subjectName, units, originals) {
+  const allUnits = units.length > 1;
+  const scope = allUnits ? `전체 ${units.length}단원` : units[0].title;
+  const paper = makeMbestPaper(subjectName, scope, '요약정리', 'study-paper');
+  for (const unit of units) {
+    const chapter = element('section', '', 'mbest-print-unit');
+    if (allUnits) chapter.append(element('h4', unit.title, 'mbest-print-unit-title'));
+    const data = originals[unit.id];
+    appendMbestNoteSections(chapter, unit, data, data.sections, false);
+    paper.append(chapter);
+  }
   showPaperPreview(paper, '요약정리 미리보기');
 }
 
 function showMbestWorksheetPreview(subjectName, unit, data) {
-  const paper = makeMbestPaper(subjectName, unit, '학습지 시험지', 'mbest-worksheet');
+  const paper = makeMbestPaper(subjectName, unit.title, '학습지 시험지', 'mbest-worksheet');
   paper.firstElementChild.append(element('p', '반 ______　번호 ______　이름 ______________', 'exam-student'));
   const questions = unit.answers.map((_, index) => data.questions[index + 1]);
   paper.append(element('p', `총 ${questions.length}문항 · 객관식은 표시하고 서술형은 답을 쓰세요.`, 'exam-instructions'));
@@ -761,7 +769,7 @@ function showMbestWorksheetPreview(subjectName, unit, data) {
 }
 
 function showMbestKeyPreview(subjectName, unit, data) {
-  const paper = makeMbestPaper(subjectName, unit, '학습지 정답·해설', 'mbest-print-key');
+  const paper = makeMbestPaper(subjectName, unit.title, '학습지 정답·해설', 'mbest-print-key');
   const items = element('ol', '', 'mbest-key-items');
   for (const [index, answer] of unit.answers.entries()) {
     const question = data.questions[index + 1];
@@ -968,14 +976,20 @@ function showMbest() {
     const data = originals[unit.id];
     const notes = !unit.answers?.length || mbestMode === 'notes';
     const printOptions = notes
-      ? [['A4 요약정리 출력', showMbestNotesPrintPreview]]
-      : [['A4 학습지 문제 출력', showMbestWorksheetPreview], ['A4 정답·해설 출력', showMbestKeyPreview]];
+      ? [
+        ['A4 전체 단원 출력', () => showMbestNotesPrintPreview(name, units, originals)],
+        ['A4 선택 단원 출력', () => showMbestNotesPrintPreview(name, [unit], originals)]
+      ]
+      : [
+        ['A4 학습지 문제 출력', () => showMbestWorksheetPreview(name, unit, data)],
+        ['A4 정답·해설 출력', () => showMbestKeyPreview(name, unit, data)]
+      ];
     const actions = element('div', '', 'mbest-print-actions');
     for (const [label, preview] of printOptions) {
       const print = element('button', label);
       print.type = 'button';
       print.setAttribute('aria-haspopup', 'dialog');
-      print.addEventListener('click', () => preview(name, unit, data));
+      print.addEventListener('click', preview);
       actions.append(print);
     }
     panel.append(actions);
