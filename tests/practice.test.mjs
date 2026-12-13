@@ -178,6 +178,54 @@ function openPage(session, local, options = {}) {
   };
 }
 
+test('final checks show separate questions, feedback, and review for social studies and English', () => {
+  const page = openPage(new Map(), new Map());
+  const { document, location, window } = page.context;
+  const content = document.querySelector('#content');
+  const openView = name => { location.hash = `#${name}`; window.events.hashchange(); };
+  const findLink = () => [...content.walk()].find(node => node.tag === 'a' && node.href === '#final-check');
+
+  for (const subject of ['사회', '영어']) {
+    page.chooseSubject(subject);
+    for (const view of ['summary', 'notes', 'practice']) {
+      openView(view);
+      assert(findLink());
+    }
+    openView('final-check');
+    assert.equal(page.questions().length, 8);
+    const data = runInContext('exam.subjects[subject]', page.context);
+    const bankIds = new Set(data.practiceBank.map(question => question.id));
+    assert.equal(new Set(data.finalCheck.map(question => question.id)).size, 8);
+    for (const question of data.finalCheck) {
+      assert(!bankIds.has(question.id));
+      assert.equal(new Set(question.choices).size, 4);
+      assert(question.choices[question.answer] && question.explanation);
+    }
+    const first = data.finalCheck[0];
+    page.selectAnswer((first.answer + 1) % 4);
+    page.grade();
+    const feedback = [...content.walk()].find(node => node.className === 'feedback');
+    assert.equal(feedback.hidden, false);
+    assert(feedback.textContent.includes(first.explanation));
+    page.review();
+    assert.deepEqual(page.questions(), [`1. ${first.prompt}`]);
+    page.selectAnswer(first.answer);
+    page.grade();
+    page.review();
+    assert.equal(page.questions().length, 0);
+  }
+
+  page.chooseSubject('수학');
+  openView('practice');
+  assert.equal(findLink(), undefined);
+  openView('final-check');
+  assert.equal(page.questions().length, 0);
+  page.chooseExam('grade1-semester2-midterm');
+  page.chooseSubject('영어');
+  openView('practice');
+  assert.equal(findLink(), undefined);
+});
+
 function membership(questions) {
   return questions.map(prompt => prompt.replace(/^\d+\. /, '')).sort();
 }
