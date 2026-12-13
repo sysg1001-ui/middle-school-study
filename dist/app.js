@@ -207,7 +207,17 @@ function showNoteSection(chapter, heading, entries) {
   chapter.append(section);
 }
 
-function showEnglishTextbookPassages() {
+function showNotesPrintPreview(notes) {
+  const paper = element('article', '', 'exam-paper study-paper');
+  const heading = element('header', '', 'exam-paper-header');
+  heading.append(element('p', exam.title), element('h3', `${subject} 요약정리`));
+  const copy = notes.cloneNode(true);
+  for (const detail of copy.querySelectorAll('details')) detail.open = true;
+  paper.append(heading, copy);
+  showPaperPreview(paper, '요약정리 미리보기');
+}
+
+function showEnglishTextbookPassages(notes) {
   const panel = element('section', '', 'card mbest-summary');
   panel.append(element('h3', '교과서 본문'));
   const lessons = element('div', '', 'recall');
@@ -221,18 +231,25 @@ function showEnglishTextbookPassages() {
     lessons.append(lesson);
   }
   panel.append(lessons);
-  content.append(panel);
+  notes.append(panel);
 }
 
 function showNotes(data) {
+  const controls = element('div', '', 'practice-controls');
+  const print = element('button', 'A4 요약정리 출력', 'primary');
+  const notes = element('div', '', 'study-notes-content');
+  print.type = 'button';
+  print.addEventListener('click', () => showNotesPrintPreview(notes));
+  controls.append(print);
+  content.append(controls);
   if (data.memoryDecks) showHanmunMemory(data.memoryDecks);
   const { intro, units, sources } = data.notes;
   const order = units.some(unit => unit.start) ? '쉬운 설명 → 핵심 개념 → 예시 → 스스로 확인'
     : units.some(unit => unit.readings) ? '지문에서 근거 찾기 → 요약정리 → 문제 풀기'
     : '먼저 외우기 → 안 보고 답해 보기 → 문제 풀기';
-  content.append(element('p', order, 'study-order'));
-  if (intro) content.append(element('p', intro, 'study-intro'));
-  if (data.notes === finalAdditionalNotes.영어) showEnglishTextbookPassages();
+  notes.append(element('p', order, 'study-order'));
+  if (intro) notes.append(element('p', intro, 'study-intro'));
+  if (data.notes === finalAdditionalNotes.영어) showEnglishTextbookPassages(notes);
   const stack = element('div', '', 'stack study-notes');
   for (const unit of units) {
     const chapter = card(unit.title);
@@ -258,7 +275,7 @@ function showNotes(data) {
     chapter.append(recall);
     stack.append(chapter);
   }
-  content.append(stack);
+  notes.append(stack);
   if (sources?.length) {
     const references = element('p', '참고 자료', 'note-sources');
     for (const [label, href] of sources) {
@@ -266,8 +283,9 @@ function showNotes(data) {
       link.href = href;
       references.append(link);
     }
-    content.append(references);
+    notes.append(references);
   }
+  content.append(notes);
   if (data.questions.length) addStudyLink(`${subject} 문제 ${data.practiceBank ? practiceSize : data.questions.length}개 풀기`, '#practice');
 }
 
@@ -460,6 +478,11 @@ function showPrintPreview(questions) {
     items.append(item);
   }
   paper.append(heading, element('p', `총 ${questions.length}문항 · 알맞은 답을 하나씩 고르세요.`, 'exam-instructions'), items);
+  showPaperPreview(paper, '시험지 미리보기');
+}
+
+function showPaperPreview(paper, title) {
+  document.querySelector('#exam-print-title').textContent = title;
   document.querySelector('#exam-preview-paper').replaceChildren(paper);
   document.querySelector('#exam-print-output').replaceChildren(paper.cloneNode(true));
   document.querySelector('#exam-print-preview').showModal();
