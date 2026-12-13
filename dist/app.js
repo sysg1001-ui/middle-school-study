@@ -481,12 +481,54 @@ function showPrintPreview(questions) {
   showPaperPreview(paper, '시험지 미리보기');
 }
 
-function showPaperPreview(paper, title) {
+function showPaperPreview(paper, title, paged = false) {
+  const preview = document.querySelector('#exam-preview-paper');
+  const output = document.querySelector('#exam-print-output');
+  const status = document.querySelector('#exam-print-status');
+  const confirm = document.querySelector('#exam-print-confirm');
   document.querySelector('#exam-print-title').textContent = title;
-  document.querySelector('#exam-print-status').textContent = '';
-  document.querySelector('#exam-preview-paper').replaceChildren(paper);
-  document.querySelector('#exam-print-output').replaceChildren(paper.cloneNode(true));
-  document.querySelector('#exam-print-preview').showModal();
+  document.querySelector('#exam-print-hint').textContent = paged
+    ? 'A4 세로 · 아래 페이지 순서대로 인쇄됩니다.' : 'A4 세로 · 페이지 나눔은 인쇄 창에서 확인하세요.';
+  status.textContent = paged ? 'A4 크기에 맞춰 페이지를 나누고 있어요.' : '';
+  confirm.disabled = paged;
+  const view = paged ? element('div', '', 'mbest-a4-preview') : paper;
+  preview.replaceChildren(view);
+  output.replaceChildren(...(paged ? [] : [paper.cloneNode(true)]));
+  if (!printDialog.open) printDialog.showModal();
+  if (paged) return showPagedMbestPreview(paper, view, preview, output, status, confirm);
+}
+
+async function showPagedMbestPreview(paper, view, preview, output, status, confirm) {
+  const stage = element('div', '', 'mbest-pagination-stage');
+  stage.setAttribute('aria-hidden', 'true');
+  stage.append(paper);
+  document.body.append(stage);
+  const current = () => printDialog.open && preview.firstElementChild === view;
+  try {
+    // Lay out the source before waiting so its reading font is requested.
+    paper.getBoundingClientRect();
+    await document.fonts?.ready;
+    if (!current()) return;
+    const pages = paginateMbestPaper(paper, stage);
+    const stack = element('div', '', 'mbest-a4-pages');
+    output.replaceChildren(...pages.map(page => page.cloneNode(true)));
+    stack.append(...pages);
+    view.append(stack);
+    fitMbestPrintPreview();
+    status.textContent = `총 ${pages.length}쪽`;
+    confirm.disabled = false;
+  } catch {
+    if (current()) status.textContent = '페이지를 나누지 못했어요. 미리보기를 다시 열어 주세요.';
+  } finally {
+    stage.remove();
+  }
+}
+
+function fitMbestPrintPreview() {
+  const view = document.querySelector('.mbest-a4-preview');
+  const stack = view?.firstElementChild;
+  const sheet = stack?.firstElementChild;
+  if (sheet?.offsetWidth) stack.style.zoom = String(Math.min(1, view.clientWidth / sheet.offsetWidth));
 }
 
 function showPracticeControls(data, questions) {
@@ -711,7 +753,7 @@ function showMbestNotesPrintPreview(subjectName, units, originals) {
     const data = originals[unit.id];
     appendMbestNoteSections(chapter, unit, data, data.sections, false);
   }
-  showPaperPreview(paper, '요약정리 미리보기');
+  return showPaperPreview(paper, '요약정리 미리보기', true);
 }
 
 function showMbestMaterialPrintPreview(subjectName, units, originals, answerKey = false) {
@@ -727,7 +769,7 @@ function showMbestMaterialPrintPreview(subjectName, units, originals, answerKey 
     const chapter = appendMbestPrintUnit(paper, unit, units.length > 1);
     appendUnit(chapter, unit, originals[unit.id]);
   }
-  showPaperPreview(paper, `${title} 미리보기`);
+  return showPaperPreview(paper, `${title} 미리보기`, true);
 }
 
 function appendMbestPrintWorksheet(chapter, unit, data) {
@@ -1116,6 +1158,7 @@ window.addEventListener('storage', (event) => {
   }
 });
 const printDialog = document.querySelector('#exam-print-preview');
+window.addEventListener('resize', fitMbestPrintPreview);
 document.querySelector('#exam-print-confirm').addEventListener('click', async () => {
   const paper = document.querySelector('#exam-preview-paper').firstElementChild;
   const current = () => printDialog.open && paper === document.querySelector('#exam-preview-paper').firstElementChild;
@@ -1131,6 +1174,8 @@ document.querySelector('#exam-print-confirm').addEventListener('click', async ()
   if (current()) window.print();
 });
 printDialog.addEventListener('close', () => {
+  if (printDialog.open) return;
+  document.querySelector('#exam-preview-paper').replaceChildren();
   document.querySelector('#exam-print-output').replaceChildren();
 });
 document.querySelector('#exam-note').textContent = exam.note;

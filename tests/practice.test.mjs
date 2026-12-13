@@ -4,35 +4,74 @@ import { createContext, runInContext } from 'node:vm';
 import test from 'node:test';
 
 const scripts = await Promise.all(
-  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'mbest-social', 'mbest-english', 'mbest-science', 'app'].map((name) =>
+  ['midterm', 'study-notes', 'practice-sets', 'final-study', 'hanmun-memory', 'finals', 'materials', 'mbest-korean', 'mbest-originals', 'mbest-social', 'mbest-english', 'mbest-science', 'mbest-print', 'app'].map((name) =>
     readFile(new URL(`../dist/${name}.js`, import.meta.url), 'utf8')
   )
 );
 
 class Element {
-  constructor(tag) {
+  constructor(tag, printPageHeight = 100000) {
     this.tag = tag;
+    this.printPageHeight = printPageHeight;
     this.children = [];
     this.dataset = {};
     this.events = {};
     this.attributes = new Map();
+    this.style = {};
+    this.start = 1;
+    this.classList = { add: name => { this.className = `${this.className ?? ''} ${name}`.trim(); } };
   }
-  append(...nodes) { this.children.push(...nodes); }
+  append(...nodes) {
+    for (const node of nodes) {
+      if (node instanceof Element) {
+        node.remove();
+        node.parentElement = this;
+      }
+      this.children.push(node);
+    }
+  }
+  remove() {
+    if (!this.parentElement) return;
+    this.parentElement.children.splice(this.parentElement.children.indexOf(this), 1);
+    this.parentElement = undefined;
+  }
+  replaceWith(node) {
+    const parent = this.parentElement;
+    parent.children[parent.children.indexOf(this)] = node;
+    node.parentElement = parent;
+    this.parentElement = undefined;
+  }
   prepend(...nodes) { this.children.unshift(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
   add(node) { this.append(node); }
   get firstElementChild() { return this.children[0] ?? null; }
+  get lastElementChild() { return this.children.at(-1) ?? null; }
+  get clientHeight() { return this.printPageHeight; }
+  get offsetHeight() {
+    if (this.matches('.mbest-a4-page')) {
+      return [...this.walk()].reduce((total, child) => total + Number(child.dataset.testHeight ?? 0), 0);
+    }
+    return 0;
+  }
+  getBoundingClientRect() { return { height: this.offsetHeight, left: 0 }; }
+  matches(selectors) {
+    return selectors.split(',').map(selector => selector.trim()).some(selector => selector.startsWith('.')
+      ? this.className?.split(' ').includes(selector.slice(1)) : this.tag === selector);
+  }
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
   removeAttribute(name) { this.attributes.delete(name); }
   addEventListener(name, listener) { this.events[name] = listener; }
   showModal() { this.open = true; }
-  querySelectorAll(tag) { return [...this.walk()].filter(node => node.tag === tag); }
+  querySelectorAll(selector) { return [...this.walk()].filter(node => node.matches(selector)); }
   cloneNode(deep) {
-    const copy = new Element(this.tag);
+    const copy = new Element(this.tag, this.printPageHeight);
     copy.className = this.className;
     copy.textContent = this.textContent;
     copy.open = this.open;
+    copy.start = this.start;
+    copy.style = { ...this.style };
+    copy.dataset = { ...this.dataset };
     if (deep) copy.append(...this.children.map(child => child instanceof Element ? child.cloneNode(true) : child));
     return copy;
   }
@@ -60,7 +99,8 @@ function openPage(session, local, options = {}) {
       return elements.get(selector);
     },
     querySelectorAll: () => [],
-    createElement: (tag) => new Element(tag),
+    body: new Element('body'),
+    createElement: (tag) => new Element(tag, options.printPageHeight),
     createTextNode: (value) => value
   };
   const storage = (records) => ({
@@ -340,7 +380,7 @@ test('Mbest science shows filled concept pages and grades both papers with their
   assert.ok(find(node => node.tag === 'img' && node.alt === '1회 서술형 1번 정답지 답안'));
 });
 
-test('Mbest prints all units or one unit as separate notes, worksheets, and answer keys', () => {
+test('Mbest prints all units or one unit as separate notes, worksheets, and answer keys', async () => {
   const { context, window } = openPage(new Map(), new Map());
   const { document } = context;
   context.location.hash = '#mbest';
@@ -348,8 +388,8 @@ test('Mbest prints all units or one unit as separate notes, worksheets, and answ
   const content = document.querySelector('#content');
   const button = label => [...content.walk()].find(node => node.tag === 'button' && node.textContent === label);
   const output = document.querySelector('#exam-print-output');
-  const inspect = label => {
-    button(label).events.click();
+  const inspect = async label => {
+    await button(label).events.click();
     const nodes = [...output.walk()];
     assert.ok(nodes.every(node => node.tag !== 'form' && node.tag !== 'button'));
     return nodes;
@@ -365,13 +405,13 @@ test('Mbest prints all units or one unit as separate notes, worksheets, and answ
       picker.value = String(unitIndex);
       picker.events.change();
       if (unit.answers?.length) button('요약정리').events.click();
-      const notes = inspect('A4 선택 단원 출력');
+      const notes = await inspect('A4 선택 단원 출력');
       assert.ok(notes.some(node => node.tag === 'p' && node.textContent === `엠베스트 · ${unit.title}`));
       assert.equal(notes.filter(node => node.className === 'mbest-note').length, originals[unit.id].sections.length);
       assert.ok(notes.some(node => node.tag === 'u'));
 
       if (unitIndex === units.length - 1) {
-        const full = inspect('A4 전체 단원 출력');
+        const full = await inspect('A4 전체 단원 출력');
         assert.ok(full.some(node => node.tag === 'p' && node.textContent === `엠베스트 · 전체 ${units.length}단원`));
         const chapters = full.filter(node => node.className === 'mbest-print-unit');
         assert.deepEqual(chapters.map(chapter => chapter.firstElementChild.textContent), Array.from(units, entry => entry.title));
@@ -387,7 +427,7 @@ test('Mbest prints all units or one unit as separate notes, worksheets, and answ
       }
       button('학습지 문제').events.click();
       const questions = originals[unit.id].questions;
-      const worksheet = inspect('A4 선택 단원 문제지 출력');
+      const worksheet = await inspect('A4 선택 단원 문제지 출력');
       const items = worksheet.filter(node => node.className === 'exam-paper-question');
       assert.equal(items.length, unit.answers.length);
       assert.deepEqual(worksheet.filter(node => node.className === 'mbest-print-image-number').map(node => node.textContent),
@@ -409,7 +449,7 @@ test('Mbest prints all units or one unit as separate notes, worksheets, and answ
       }
       assert.equal(number, items.length + 1);
 
-      const key = inspect('A4 선택 단원 정답·해설 출력');
+      const key = await inspect('A4 선택 단원 정답·해설 출력');
       assert.ok(key.every(node => node.className !== 'exam-student' && node.className !== 'exam-paper-choices'));
       const entries = key.filter(node => node.className === 'exam-paper-question');
       assert.equal(entries.length, items.length);
@@ -424,13 +464,13 @@ test('Mbest prints all units or one unit as separate notes, worksheets, and answ
 
       if (unitIndex === units.length - 1) {
         const expectedUnits = Array.from(units).filter(entry => entry.answers?.length);
-        const fullWorksheet = inspect('A4 전체 문제지 출력');
+        const fullWorksheet = await inspect('A4 전체 문제지 출력');
         assert.equal(fullWorksheet.filter(node => node.className === 'exam-student').length, 1);
         const total = expectedUnits.reduce((sum, entry) => sum + entry.answers.length, 0);
         assert.ok(fullWorksheet.some(node => node.className === 'exam-instructions' && node.textContent.startsWith(`총 ${total}문항`)));
         assert.ok(fullWorksheet.every(node => !node.className?.startsWith('mbest-key-')));
         const fullWorksheetChapters = [...preview.walk()].filter(node => node.className === 'mbest-print-unit');
-        const fullKey = inspect('A4 전체 정답·해설 출력');
+        const fullKey = await inspect('A4 전체 정답·해설 출력');
         assert.ok(fullKey.every(node => !['exam-student', 'exam-paper-choices', 'mbest-print-writing'].includes(node.className)));
         const fullKeyChapters = fullKey.filter(node => node.className === 'mbest-print-unit');
         const titles = expectedUnits.map(entry => entry.title);
@@ -454,6 +494,39 @@ test('Mbest prints all units or one unit as separate notes, worksheets, and answ
       }
     }
   }
+});
+
+test('Mbest A4 pages keep questions whole and continue list numbering across sheets', () => {
+  const { context } = openPage(new Map(), new Map(), { printPageHeight: 110 });
+  const { document } = context;
+  const paper = document.createElement('article');
+  const stage = document.createElement('div');
+  const chapter = document.createElement('section');
+  chapter.className = 'mbest-print-unit';
+  const heading = document.createElement('h4');
+  heading.className = 'mbest-print-unit-title';
+  heading.dataset.testHeight = 20;
+  const list = document.createElement('ol');
+  list.className = 'exam-paper-items';
+  list.start = 7;
+  for (const number of [7, 8, 9, 10, 11]) {
+    const question = document.createElement('li');
+    question.dataset.testHeight = 40;
+    const prompt = document.createElement('p');
+    prompt.textContent = `문제 ${number}`;
+    question.append(prompt, document.createElement('ol'));
+    list.append(question);
+  }
+  chapter.append(heading, list);
+  paper.append(chapter);
+  const paginate = runInContext('paginateMbestPaper', context);
+  const pages = Array.from(paginate(paper, stage));
+  assert.deepEqual(pages.map(page => page.lastElementChild.textContent), ['1 / 3', '2 / 3', '3 / 3']);
+  assert.deepEqual(pages.map(page => [...page.walk()].find(node => node.className === 'exam-paper-items').start), [7, 9, 11]);
+  assert.deepEqual(pages.flatMap(page => [...page.walk()].filter(node => node.tag === 'li').map(item => item.firstElementChild.textContent)),
+    ['문제 7', '문제 8', '문제 9', '문제 10', '문제 11']);
+  assert.ok(pages.every(page => page.firstElementChild.offsetHeight <= 102));
+  assert.ok(pages.flatMap(page => [...page.walk()].filter(node => node.tag === 'li')).every(item => item.lastElementChild.tag === 'ol'));
 });
 
 test('Hanmun memorization shows Hanja with Korean meaning and reading choices, and retries misses', () => {
