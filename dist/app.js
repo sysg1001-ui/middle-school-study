@@ -3,7 +3,7 @@ const subjectPicker = document.querySelector('#subjects');
 const content = document.querySelector('#content');
 const title = document.querySelector('#section-title');
 const menu = [...document.querySelectorAll('[data-view]')];
-const viewLabels = { summary: '시험 범위', notes: '요약정리', practice: '문제 풀기', review: '오답 노트', textbooks: '교과서 목록', mbest: '엠베스트' };
+const viewLabels = { summary: '시험 범위', notes: '요약정리', practice: '문제 풀기', 'final-check': '시험 직전 최종 점검', review: '오답 노트', textbooks: '교과서 목록', mbest: '엠베스트' };
 const storageKey = 'middle-school-study-v1';
 const practiceSize = 16;
 const practiceOffsets = new Map();
@@ -111,8 +111,8 @@ function practiceQuestions(data) {
 
 function wrongQuestions(subjectName) {
   const data = exam.subjects[subjectName];
-  return (data.practiceBank ?? data.questions)
-    .filter(question => progress[questionKey(subjectName, question)] === 'wrong');
+  const questions = [...(data.practiceBank ?? data.questions), ...(data.finalCheck ?? [])];
+  return questions.filter(question => progress[questionKey(subjectName, question)] === 'wrong');
 }
 
 function updateReviewCount() {
@@ -1082,6 +1082,19 @@ function renderContent() {
     return;
   }
   const data = exam.subjects[subject];
+  if (view === 'final-check') {
+    if (data.finalCheck?.length) {
+      content.append(element('p', `${subject} ${data.finalCheck.length}문항. 답을 고르고 채점하면 해설을 볼 수 있어요.`, 'study-intro'));
+      showQuestions(data.finalCheck);
+    } else {
+      content.append(element('p', '이 과목에 등록된 최종 점검 문제가 없어요.', 'card'));
+      addStudyLink('일반 연습문제 풀기', '#practice');
+    }
+    return;
+  }
+  if (data.finalCheck?.length && ['summary', 'notes', 'practice'].includes(view)) {
+    addStudyLink('시험 직전 최종 점검', '#final-check');
+  }
   if (view === 'summary' && data.summaries.length) {
     showScope(data);
     return;
