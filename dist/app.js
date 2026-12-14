@@ -3,11 +3,12 @@ const subjectPicker = document.querySelector('#subjects');
 const content = document.querySelector('#content');
 const title = document.querySelector('#section-title');
 const menu = [...document.querySelectorAll('[data-view]')];
-const viewLabels = { summary: '시험 범위', notes: '요약정리', practice: '문제 풀기', 'final-check': '시험 직전 최종 점검', review: '오답 노트', textbooks: '교과서 목록', mbest: '엠베스트' };
+const viewLabels = { summary: '시험 범위', notes: '요약정리', practice: '문제 풀기', 'final-check': '시험 직전 최종 점검', 'note-check': '오늘의 5분 점검', review: '오답 노트', textbooks: '교과서 목록', mbest: '엠베스트' };
 const storageKey = 'middle-school-study-v1';
 const practiceSize = 16;
 const practiceOffsets = new Map();
 let view = 'summary';
+let noteCheckStart;
 let exam = exams[0];
 let subject = subjectsInExamOrder(exam)[0];
 let progress = {};
@@ -209,7 +210,139 @@ function showNoteSection(chapter, heading, entries, className = 'note-section') 
   chapter.append(section);
 }
 
-function showNotesPrintPreview(notes) {
+function noteCheckUnits(data) {
+  if (exam !== finalExam || !['수학', '한문', '국어', '과학'].includes(subject)) return [];
+  return data.notes.units.flatMap(unit => {
+    const example = finalNoteCheckExamples[unit.title];
+    if (!example) return [];
+    const questions = [...unit.recall.slice(0, 2), example].map(([prompt, answer, alternatePrompt, alternateAnswer], index) => ({
+      key: questionKey(subject, { id: 'notes:' + unit.title + ':' + index }),
+      unit: unit.title, prompt, answer, alternatePrompt, alternateAnswer
+    }));
+    return [{ title: unit.title, questions }];
+  });
+}
+
+function noteCheckDay() {
+  // A new day starts at midnight in Korea, where the school schedule is based.
+  return Math.floor((Date.now() + 9 * 60 * 60 * 1000) / 86400000);
+}
+
+function dueNoteChecks(units) {
+  const day = noteCheckDay();
+  return units.flatMap(unit => unit.questions).filter(question => {
+    const record = progress[question.key];
+    return record?.needsReview || (record?.dueDay != null && record.dueDay <= day);
+  });
+}
+
+function showNoteCheck(units) {
+  const selected = units.find(unit => unit.title === noteCheckStart);
+  noteCheckStart = undefined;
+  if (selected) {
+    showNoteCheckRound(selected.questions);
+    return;
+  }
+  if (!units.length) {
+    content.append(element('p', '이 과목에는 가리고 풀기가 등록돼 있지 않아요.', 'card'));
+    addStudyLink('요약정리 보기', '#notes');
+    return;
+  }
+  const due = dueNoteChecks(units);
+  const nextUnit = units.find(unit => unit.questions.some(question => !progress[question.key])) ?? units[0];
+  const actions = element('div', '', 'practice-controls');
+  const start = element('button', due.length ? '다시 볼 문제 ' + due.length + '개 · 최대 3개씩' : '5분 점검 시작', 'primary');
+  start.type = 'button';
+  start.addEventListener('click', () => showNoteCheckRound(due.length ? due.slice(0, 3) : nextUnit.questions));
+  actions.append(start);
+  content.append(actions);
+  addStudyLink('단원별 요약정리로 가기', '#notes');
+}
+
+function showNoteCheckRound(questions) {
+  let index = 0;
+  const needsReview = [];
+  const panel = card();
+  const prompt = panel.firstElementChild;
+  prompt.tabIndex = -1;
+  content.replaceChildren(panel);
+  addStudyLink('요약정리로 돌아가기', '#notes');
+
+  function showPrompt() {
+    const question = questions[index];
+    const record = progress[question.key];
+    const alternate = record?.dueDay != null && record.dueDay <= noteCheckDay() && question.alternatePrompt;
+    prompt.textContent = alternate ? question.alternatePrompt : question.prompt;
+    const cue = element('p', (index + 1) + ' / ' + questions.length + ' · ' + question.unit, 'tag');
+    const instruction = element('p', '자료를 가린 채 답과 이유를 한 문장으로 말해 보세요.');
+    const actions = element('div', '', 'actions');
+    const reveal = element('button', '정답과 근거 보기', 'primary');
+    reveal.type = 'button';
+    actions.append(reveal);
+    panel.replaceChildren(cue, prompt, instruction, actions);
+    prompt.focus();
+
+    reveal.addEventListener('click', () => {
+      const answer = element('p', alternate ? question.alternateAnswer : question.answer, 'feedback');
+      answer.tabIndex = -1;
+      actions.replaceChildren();
+      for (const [label, understood] of [['이유까지 설명했어요', true], ['다시 볼래요', false]]) {
+        const choice = element('button', label, understood ? 'primary' : '');
+        choice.type = 'button';
+        choice.addEventListener('click', () => {
+          const day = noteCheckDay();
+          const onReviewDay = record?.dueDay != null && record.dueDay <= day;
+          const dueDay = understood && onReviewDay ? null : day + 1;
+          const result = { needsReview: !understood, dueDay };
+          progress[question.key] = result;
+          unsavedProgress[question.key] = result;
+          saveProgress();
+          if (!understood) needsReview.push(question);
+          index += 1;
+          if (index < questions.length) showPrompt();
+          else showResult();
+        });
+        actions.append(choice);
+      }
+      panel.replaceChildren(cue, prompt, answer, actions);
+      answer.focus();
+    });
+  }
+
+  function showResult() {
+    prompt.textContent = questions.length + '개 중 ' + (questions.length - needsReview.length) + '개는 이유까지 설명했어요.';
+    panel.replaceChildren(prompt);
+    if (needsReview.length) {
+      const actions = element('div', '', 'actions');
+      const retry = element('button', '다시 볼 문제 ' + needsReview.length + '개 풀기', 'primary');
+      retry.type = 'button';
+      retry.addEventListener('click', () => showNoteCheckRound(needsReview));
+      actions.append(retry);
+      panel.append(element('p', '헷갈린 문제를 5분 점검에 담았어요.'), actions);
+    }
+    prompt.focus();
+  }
+  showPrompt();
+}
+
+function appendNoteCheckPrint(copy, paper, units) {
+  const key = element('section', '', 'study-notes-content note-check-key');
+  key.append(element('h3', '가리고 풀기 · 정답과 근거', 'note-check-key-title'));
+  const sections = copy.querySelectorAll('.note-check-unit');
+  for (const [index, unit] of units.entries()) {
+    const answers = element('section', '', 'recall');
+    answers.append(element('h4', unit.title));
+    sections[index].replaceChildren(element('h4', '가리고 3문제 풀기'));
+    for (const [number, question] of unit.questions.entries()) {
+      sections[index].append(element('p', (number + 1) + '. ' + question.prompt));
+      answers.append(element('p', (number + 1) + '. ' + question.answer));
+    }
+    key.append(answers);
+  }
+  paper.append(key);
+}
+
+function showNotesPrintPreview(notes, checkUnits) {
   const paper = element('article', '', 'exam-paper study-paper');
   const heading = element('header', '', 'exam-paper-header');
   heading.append(element('p', exam.title), element('h3', `${subject} 요약정리`));
@@ -217,6 +350,7 @@ function showNotesPrintPreview(notes) {
   for (const detail of copy.querySelectorAll('details')) detail.open = true;
   for (const button of copy.querySelectorAll('.mbest-zoom-button')) button.remove();
   paper.append(heading, copy);
+  if (checkUnits.length) appendNoteCheckPrint(copy, paper, checkUnits);
   return showPaperPreview(paper, '요약정리 미리보기');
 }
 
@@ -237,12 +371,12 @@ function showEnglishTextbookPassages(notes) {
   notes.append(panel);
 }
 
-function showNotes(data) {
+function showNotes(data, checkUnits) {
   const controls = element('div', '', 'practice-controls');
   const print = element('button', 'A4 요약정리 출력', 'primary');
   const notes = element('div', '', 'study-notes-content');
   print.type = 'button';
-  print.addEventListener('click', () => showNotesPrintPreview(notes));
+  print.addEventListener('click', () => showNotesPrintPreview(notes, checkUnits));
   controls.append(print);
   content.append(controls);
   if (data.memoryDecks) showHanmunMemory(data.memoryDecks);
@@ -271,6 +405,20 @@ function showNotes(data) {
       showNoteReadings(chapter, unit.readings, unit.start ? '예시로 이해하기' : '지문 읽기 · 밑줄에서 근거 찾기');
     }
     for (const [heading, entries] of sections) showNoteSection(chapter, heading, entries);
+    const check = checkUnits.find(item => item.title === unit.title);
+    if (check) {
+      const recall = element('div', '', 'recall note-check-unit');
+      const start = element('button', '가리고 3문제 풀기', 'primary');
+      start.type = 'button';
+      start.addEventListener('click', () => {
+        noteCheckStart = unit.title;
+        location.hash = '#note-check';
+      });
+      recall.append(start);
+      chapter.append(recall);
+      stack.append(chapter);
+      continue;
+    }
     const recall = element('div', '', 'recall');
     recall.append(element('h4', '안 보고 답해 보기'));
     for (const [prompt, answer] of unit.recall) {
@@ -1082,6 +1230,16 @@ function renderContent() {
     return;
   }
   const data = exam.subjects[subject];
+  const checkUnits = noteCheckUnits(data);
+  if (view === 'note-check') {
+    showNoteCheck(checkUnits);
+    return;
+  }
+  if (checkUnits.length && ['summary', 'notes'].includes(view)) {
+    addStudyLink('오늘의 5분 점검', '#note-check');
+  }
+  const dueChecks = view === 'review' ? dueNoteChecks(checkUnits) : [];
+  if (dueChecks.length) addStudyLink('5분 점검에서 다시 볼 문제 ' + dueChecks.length + '개', '#note-check');
   if (view === 'final-check') {
     if (data.finalCheck?.length) {
       content.append(element('p', `${subject} ${data.finalCheck.length}문항. 답을 고르고 채점하면 해설을 볼 수 있어요.`, 'study-intro'));
@@ -1100,7 +1258,7 @@ function renderContent() {
     return;
   }
   if (view === 'notes') {
-    if (data.notes) showNotes(data);
+    if (data.notes) showNotes(data, checkUnits);
     else content.append(element('p', '이 시험에 등록된 요약정리가 없어요.', 'card'));
     return;
   }
@@ -1115,6 +1273,7 @@ function renderContent() {
     showQuestions(questions);
     return;
   }
+  if (dueChecks.length) return;
   const messages = { summary: '등록된 시험 범위가 없어요.', practice: '등록된 연습문제가 없어요.', review: '이 과목에서 다시 풀 문제가 없어요.' };
   const empty = element('p', messages[view], 'card');
   content.append(empty);
