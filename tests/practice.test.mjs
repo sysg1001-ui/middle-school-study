@@ -226,6 +226,53 @@ test('final checks show separate questions, feedback, and review for social stud
   assert.equal(findLink(), undefined);
 });
 
+test('remaining exam subjects can retrieve three items per unit and review again the next day', () => {
+  const records = new Map();
+  const page = openPage(new Map(), records);
+  const { document, location, window } = page.context;
+  const content = document.querySelector('#content');
+  const button = text => [...content.walk()].find(node => node.tag === 'button' && node.textContent.startsWith(text));
+  const openView = hash => { location.hash = hash; window.events.hashchange(); };
+
+  for (const [subject, count] of [['사회', 0], ['영어', 0], ['수학', 5], ['한문', 6], ['국어', 3], ['과학', 5]]) {
+    page.notes(subject);
+    assert.equal([...content.walk()].filter(node => node.textContent === '가리고 3문제 풀기').length, count);
+    const units = runInContext('noteCheckUnits(exam.subjects[subject])', page.context);
+    assert.equal(units.length, count);
+    assert(units.every(unit => unit.questions.length === 3 && unit.questions[2].alternateAnswer));
+  }
+
+  page.notes('수학');
+  button('가리고 3문제 풀기').events.click();
+  assert.equal(location.hash, '#note-check');
+  window.events.hashchange();
+  const items = runInContext('noteCheckUnits(exam.subjects[subject])[0].questions', page.context);
+  for (const [index, item] of items.entries()) {
+    assert(page.questions().includes(item.prompt));
+    assert.equal(button('이유까지 설명했어요'), undefined);
+    button('정답과 근거 보기').events.click();
+    assert([...content.walk()].some(node => node.className === 'feedback' && node.textContent === item.answer));
+    button(index === 1 ? '다시 볼래요' : '이유까지 설명했어요').events.click();
+  }
+  assert(page.questions().some(text => text.includes('3개 중 2개')));
+  assert(button('다시 볼 문제 1개 풀기'));
+  openView('#review');
+  assert([...content.walk()].some(node => node.href === '#note-check' && node.textContent.includes('1개')));
+  const tomorrow = runInContext('Date.now() + 86400000', page.context);
+  runInContext('Date.now = () => ' + tomorrow, page.context);
+  openView('#note-check');
+  button('다시 볼 문제 3개').events.click();
+  for (let index = 0; index < 2; index++) {
+    button('정답과 근거 보기').events.click();
+    button('이유까지 설명했어요').events.click();
+  }
+  assert(page.questions().includes(items[2].alternatePrompt));
+  button('정답과 근거 보기').events.click();
+  button('이유까지 설명했어요').events.click();
+  openView('#note-check');
+  assert(button('5분 점검 시작'));
+});
+
 function membership(questions) {
   return questions.map(prompt => prompt.replace(/^\d+\. /, '')).sort();
 }
@@ -719,7 +766,18 @@ test('all final exam subjects provide annotated notes, disjoint practice sets, p
     assert.equal(output.filter(node => node.className === 'reading-evidence').length, evidenceCount);
     assert.equal(output.filter(node => node.tag === 'form' || node.tag === 'button').length, 0);
     const printedDetails = output.filter(node => node.tag === 'details');
-    assert(printedDetails.length && printedDetails.every(node => node.open));
+    const guided = !['사회', '영어'].includes(subject);
+    assert(printedDetails.every(node => node.open));
+    assert.equal(printedDetails.length > 0, !guided);
+    const sheets = document.querySelector('#exam-print-output').children;
+    const keyIndex = sheets.findIndex(sheet => sheet.querySelectorAll('.note-check-key-title').length);
+    assert.equal(keyIndex >= 0, guided);
+    if (guided) {
+      assert(keyIndex > 0);
+      const prompts = sheets.slice(0, keyIndex).flatMap(sheet => sheet.querySelectorAll('.note-check-unit'));
+      assert.equal(prompts.length, subjects[subject].notes.units.length);
+      assert(prompts.every(unit => unit.children.length === 4));
+    }
     assert(rendered.filter(node => node.tag === 'details').every(node => !node.open));
     assert.equal(output.filter(node => node.tag === 'summary' && node.textContent.endsWith('본문·해석')).length, subject === '영어' ? 2 : 0);
     const chapters = rendered.filter(node => node.tag === 'article' && node.className === 'card');
