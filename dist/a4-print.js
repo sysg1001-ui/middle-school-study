@@ -116,6 +116,7 @@ function paginateA4Paper(paper, stage) {
 
   current = newPage();
   for (const group of a4PrintBlocks(paper)) {
+    if (current.hasBlocks && group.some(block => block.node.matches('.note-check-key-title'))) current = newPage();
     const undo = appendGroup(current, group);
     if (current.hasBlocks && current.content.offsetHeight > current.room) {
       undo();
