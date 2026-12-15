@@ -1,5 +1,7 @@
 (() => {
   const pinDigest = 'b18555543ab677865fba14d157c6fb33de99bf13d743110efd08189a3936bd2e';
+  const accessKey = 'middle-school-study-access-v1';
+  const accessDuration = 24 * 60 * 60 * 1000;
   const screen = document.getElementById('study-access');
   const form = document.getElementById('access-form');
   const input = document.getElementById('access-pin');
@@ -14,6 +16,28 @@
   function resetInput() {
     input.value = '';
     showEnteredDigits();
+  }
+
+  function hasSavedAccess() {
+    try {
+      const remaining = Number(localStorage.getItem(accessKey)) - Date.now();
+      return remaining > 0 && remaining <= accessDuration;
+    } catch {
+      return false;
+    }
+  }
+
+  function rememberAccess() {
+    try {
+      localStorage.setItem(accessKey, String(Date.now() + accessDuration));
+    } catch {
+      // The current page can still be unlocked if storage is unavailable.
+    }
+  }
+
+  function unlock() {
+    screen.hidden = true;
+    document.body.removeAttribute('data-study-locked');
   }
 
   async function checkPin() {
@@ -33,8 +57,8 @@
         return;
       }
 
-      screen.hidden = true;
-      document.body.removeAttribute('data-study-locked');
+      rememberAccess();
+      unlock();
       document.getElementById('main').focus({ preventScroll: true });
     } catch {
       if (pending !== attempt) return;
@@ -51,7 +75,7 @@
     input.removeAttribute('aria-invalid');
     status.textContent = '';
     showEnteredDigits();
-    checkPin();
+    return checkPin();
   });
 
   form.addEventListener('submit', (event) => {
@@ -62,13 +86,18 @@
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
     pending = undefined;
-    document.body.setAttribute('data-study-locked', '');
-    document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
     resetInput();
     input.removeAttribute('aria-invalid');
     status.textContent = '';
+    if (hasSavedAccess()) {
+      unlock();
+      return;
+    }
+    document.body.setAttribute('data-study-locked', '');
+    document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
     screen.hidden = false;
   });
 
   form.hidden = false;
+  if (hasSavedAccess()) unlock();
 })();

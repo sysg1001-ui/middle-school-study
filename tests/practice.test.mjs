@@ -178,14 +178,14 @@ function openPage(session, local, options = {}) {
   };
 }
 
-test('final checks show separate questions, feedback, and review for social studies and English', () => {
+test('final checks show separate questions, feedback, and review for all four supported subjects', () => {
   const page = openPage(new Map(), new Map());
   const { document, location, window } = page.context;
   const content = document.querySelector('#content');
   const openView = name => { location.hash = `#${name}`; window.events.hashchange(); };
   const findLink = () => [...content.walk()].find(node => node.tag === 'a' && node.href === '#final-check');
 
-  for (const subject of ['사회', '영어']) {
+  for (const subject of ['사회', '영어', '국어', '과학']) {
     page.chooseSubject(subject);
     for (const view of ['summary', 'notes', 'practice']) {
       openView(view);
