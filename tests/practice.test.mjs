@@ -185,17 +185,17 @@ test('final checks show separate questions, feedback, and review for all four su
   const openView = name => { location.hash = `#${name}`; window.events.hashchange(); };
   const findLink = () => [...content.walk()].find(node => node.tag === 'a' && node.href === '#final-check');
 
-  for (const subject of ['사회', '영어', '국어', '과학']) {
+  for (const [subject, expectedCount] of [['사회', 8], ['영어', 8], ['국어', 12], ['과학', 12]]) {
     page.chooseSubject(subject);
     for (const view of ['summary', 'notes', 'practice']) {
       openView(view);
       assert(findLink());
     }
     openView('final-check');
-    assert.equal(page.questions().length, 8);
+    assert.equal(page.questions().length, expectedCount);
     const data = runInContext('exam.subjects[subject]', page.context);
     const bankIds = new Set(data.practiceBank.map(question => question.id));
-    assert.equal(new Set(data.finalCheck.map(question => question.id)).size, 8);
+    assert.equal(new Set(data.finalCheck.map(question => question.id)).size, expectedCount);
     for (const question of data.finalCheck) {
       assert(!bankIds.has(question.id));
       assert.equal(new Set(question.choices).size, 4);
